@@ -41,10 +41,10 @@ jobs:
           chmod +x gradlew
           ./gradlew testFossDebugUnitTest
 
-      - name: Build fossDebug APK
-        run: ./gradlew assembleFossDebug
+      - name: Build optimized fossDebug APK
+        run: ./gradlew assembleFossDebug -PoptimizeDebugApk=true
 
-      - name: Upload fossDebug APK
+      - name: Upload optimized fossDebug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
