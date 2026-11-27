@@ -25,20 +25,21 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: '12266719'
-          packages: 'platform-tools'
+          packages: ''
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
 
       - name: Install Android SDK platform 37
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager "platforms;android-37.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run fossDebug unit tests
-        run: ./gradlew testFossDebugUnitTest
+        run: |
+          chmod +x gradlew
+          ./gradlew testFossDebugUnitTest
 
       - name: Build fossDebug APK
         run: ./gradlew assembleFossDebug
