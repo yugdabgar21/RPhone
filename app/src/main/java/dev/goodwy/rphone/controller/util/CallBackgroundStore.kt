@@ -1,3 +1,5 @@
+// Based on RivoPhoneApp by user-grinch (© 2025-2026 RivoPhone Project / user-grinch), GPL-3.0.
+// Modified by Goodwy on 2026-11-12.
 package dev.goodwy.rphone.controller.util
 
 import android.Manifest
@@ -21,6 +23,8 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import androidx.core.net.toUri
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 object CallBackgroundStore {
 
@@ -45,10 +49,19 @@ object CallBackgroundStore {
         val failed: Boolean
     )
 
+    private const val MAX_CACHE_ENTRIES = 100
+
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val fileState = ConcurrentHashMap<String, Boolean>()
     private val pendingChecks: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val missStrikes = ConcurrentHashMap<String, Int>()
+
+    private fun setFileState(path: String, exists: Boolean) {
+        if (fileState.size >= MAX_CACHE_ENTRIES) {
+            fileState.clear()
+        }
+        fileState[path] = exists
+    }
 
     @Volatile
     private var lastPruneAt = 0L
@@ -79,6 +92,24 @@ object CallBackgroundStore {
 
     fun numberKeys(numbers: List<String>): List<String> {
         return numbers.mapNotNull { numberKey(it) }.distinct()
+    }
+
+    /**
+     * Decides whether the circular caller avatar is shown on the call screen.
+     *
+     * A custom per-contact or per-number background always hides the avatar. The global
+     * default background follows [hideAvatarWithBg], and no background leaves the avatar
+     * visible when [showCallScreenAvatar] is enabled.
+     */
+    fun shouldShowAvatar(
+        showCallScreenAvatar: Boolean,
+        hideAvatarWithBg: Boolean,
+        backgroundUri: String?,
+        defaultBackgroundUri: String?
+    ): Boolean {
+        val hasBackground = !backgroundUri.isNullOrEmpty()
+        val isCustomBackground = hasBackground && backgroundUri != defaultBackgroundUri
+        return showCallScreenAvatar && !(hideAvatarWithBg && hasBackground) && !isCustomBackground
     }
 
     private fun numberDigits(number: String?): String {
@@ -338,11 +369,11 @@ object CallBackgroundStore {
         if (isLocalPath(stored)) {
             val file = File(stored)
             if (file.exists() && file.length() > 0L) {
-                fileState[stored] = true
+                setFileState(stored, true)
                 missStrikes.remove(stored)
                 return stored
             }
-            fileState[stored] = false
+            setFileState(stored, false)
             val strikes = (missStrikes[stored] ?: 0) + 1
             if (strikes >= MISS_TOLERANCE) {
                 missStrikes.remove(stored)
@@ -739,4 +770,47 @@ object CallBackgroundStore {
             null
         }
     }
+
+    private const val ZIP_BG_DIR = "call_backgrounds/"
+
+    /**
+     * Writes every referenced background file into [zip] under "call_backgrounds/<name>".
+     * Referenced = present in Prefs (contact_background_*), not just "all files in dir".
+     */
+    fun exportBackgroundsToZip(context: Context, zip: ZipOutputStream) {
+        val app = context.applicationContext
+        val manager = prefs(app)
+        val dir = storageDir(app) ?: return
+        val referencedNames = manager.getContactBackgroundEntries().values
+            .mapNotNull { path -> if (path.startsWith("/")) File(path).name else null }
+            .toSet()
+        dir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name in referencedNames) {
+                zip.putNextEntry(ZipEntry(ZIP_BG_DIR + file.name))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /**
+     * Restores a single background file entry into the store directory.
+     * [name] is the file name without the "call_backgrounds/" prefix.
+     */
+    fun importBackgroundEntry(context: Context, name: String, data: InputStream): Boolean {
+        val app = context.applicationContext
+        val dir = storageDir(app) ?: return false
+        val safeName = name.substringAfterLast('/')
+        if (safeName.isEmpty() || safeName.contains("..")) return false
+        val target = File(dir, safeName)
+        if (!target.canonicalPath.startsWith(dir.canonicalPath)) return false
+        return try {
+            FileOutputStream(target).use { data.copyTo(it) }
+            fileState[target.absolutePath] = true
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Exposes the store directory for path remapping after a restore. */
+    fun storageDirForRestore(context: Context): File? = storageDir(context.applicationContext)
 }

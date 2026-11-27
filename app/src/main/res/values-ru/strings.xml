@@ -46,6 +46,11 @@
     <string name="add">Добавить</string>
     <string name="use_number">Использовать номер: %s</string>
     <string name="scroll_to_top">Прокрутить вверх</string>
+    <string name="details">Информация</string>
+    <string name="saved">Сохранено</string>
+    <string name="save_failed">Не удалось сохранить</string>
+    <string name="warning">Предупреждение</string>
+    <string name="edit_number_before_call">Изменить номер и позвонить</string>
 
     <!-- Search -->
     <string name="search">Поиск</string>
@@ -143,7 +148,7 @@
     <!-- Contributors -->
     <string name="contributors">Участники</string>
     <string name="development_team">Команда разработчиков</string>
-    <string name="apps_that_inspired_us">Приложения, которыми мы вдохновлялись</string>
+    <string name="origin_and_credits">Источник и благодарности</string>
 
     <!-- Settings -->
     <string name="settings">Настройки</string>
@@ -201,6 +206,7 @@
     <string name="incoming_call_ui_vertical_swipe">Вертикальный свайп</string>
     <string name="dialpad_animations">Анимации набора</string>
     <string name="dialpad_animations_subtitle">Показывать анимацию появления цифр при наборе номера</string>
+    <string name="hide_dialpad_letters">Скрыть буквы на клавиатуре</string>
     <string name="hide_voice_search">Скрыть голосовой поиск</string>
     <string name="hide_voice_search_subtitle">Скрывает кнопку голосового поиска</string>
 
@@ -257,6 +263,9 @@
     <string name="auto_speaker_subtitle">Автоматически переключаться на громкую связь, когда телефон находится вдали от уха, и обратно на наушник, когда он находится рядом</string>
     <string name="fullscreen_calls">Полноэкранные звонки</string>
     <string name="fullscreen_calls_subtitle">Входящие звонки всегда отображаются в полноэкранном режиме</string>
+    <string name="fullscreen_calls_off_subtitle">Входящие звонки отображаются в виде уведомления, когда это возможно</string>
+    <string name="open_call_screen_from_notification">Открывать экран звонка после ответа</string>
+    <string name="open_call_screen_from_notification_subtitle">Показывать экран звонка при ответе из уведомления. Отключите, чтобы остаться в текущем приложении</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Быстрый набор</string>
@@ -266,6 +275,17 @@
     <string name="settings_speed_dial_not_assigned">Не назначено</string>
     <string name="settings_speed_dial_no_number">Нет номеров</string>
     <string name="settings_speed_dial_open">Открыть настройки Быстрого набора?</string>
+
+    <!-- Call Log Limit -->
+    <string name="settings_call_log_limit">Лимит последних звонков</string>
+    <string name="settings_call_log_limit_supporting">Ограничить количество последних загруженных записей журнала вызовов для увеличения скорости загрузки и производительности</string>
+    <string name="settings_call_log_limit_100">100 звонков</string>
+    <string name="settings_call_log_limit_250">250 звонков</string>
+    <string name="settings_call_log_limit_500">500 звонков</string>
+    <string name="settings_call_log_limit_1000">1000 звонков</string>
+    <string name="settings_call_log_limit_unlimited">Без ограничений</string>
+    <string name="settings_include_day_of_week">Показывать день недели в заголовках дат</string>
+    <string name="settings_include_day_of_week_supporting">Добавляет день недели к заголовкам дат в недавних звонках</string>
 
     <string name="quick_response">Быстрый ответ</string>
     <string name="quick_responses">Быстрые ответы</string>
@@ -536,8 +556,35 @@
     <string name="settings_call_default_background">Фон вызова по умолчанию</string>
     <string name="settings_call_default_background_set">При каждом звонке отображается индивидуальное изображение</string>
     <string name="settings_call_default_background_none">Не задано — при звонках используется тема приложения</string>
-    <string name="settings_interface_hide_avatar_with_bg">Скрыть изображение профиля при наличии фона</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Скрывать аватар абонента на экране вызова, когда активен фон вызова</string>
+    <string name="settings_interface_hide_avatar_with_bg">Скрывать фото профиля при фоне по умолчанию</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Пользовательский фон звонка всегда скрывает аватар. Эта настройка действует только на фон по умолчанию</string>
+    <string name="calling_card_customize_title">Настроить</string>
+    <string name="calling_card_next">Далее</string>
+    <string name="calling_card_no_photo">Фотография не выбрана</string>
+    <string name="calling_card_photo_preview">Выбранное изображение для фона экрана вызова</string>
+    <string name="calling_card_action_camera">Камера</string>
+    <string name="calling_card_action_gallery">Галерея</string>
+    <string name="calling_card_action_google_photos">Google Фото</string>
+    <string name="calling_card_action_remove">Удалить</string>
+    <string name="calling_card_camera_unavailable">На этом устройстве отсутствует приложение Камера.</string>
+    <string name="calling_card_camera_failed">Не удалось сохранить эту фотографию. Попробуйте ещё раз.</string>
+    <string name="calling_card_image_unreadable">Это изображение не удалось открыть. Выберите другое.</string>
+    <string name="calling_card_google_photos_not_installed">Приложение Google Фото не установлено.</string>
+    <string name="calling_card_google_photos_use_gallery">Использовать галерею</string>
+    <string name="calling_card_color_default">Тема</string>
+    <string name="calling_card_style_customized">Пользовательский шрифт и цвет текста</string>
+    <string name="calling_card_font_system">По умолчанию</string>
+    <string name="calling_card_overrides_title">Обои и стили контактов</string>
+    <string name="calling_card_overrides_subtitle">Управление обоями и стилями для контактов и номеров</string>
+    <string name="calling_card_overrides_numbers">Номера</string>
+    <string name="calling_card_overrides_empty">Пока нет настроенных обоев или стилей</string>
+    <string name="calling_card_override_badge_background">Обои</string>
+    <string name="calling_card_override_badge_style">Стиль</string>
+    <string name="calling_card_override_deleted">Настройка удалена</string>
+    <string name="calling_card_override_saved">Настройка сохранена</string>
+    <string name="calling_card_override_save_failed">Не удалось сохранить обои</string>
+    <string name="calling_card_override_unknown_contact">Контакт #%1$s</string>
+    <string name="calling_card_sync_warning_message">Оформление экрана звонка хранится только в этом приложении. Оно не синхронизируется с контактами Google и другими адресными книгами, потому что в них нет такого поля. Изменения здесь влияют только на звонки в этом приложении. Чтобы перенести эти настройки и изображения фонов на другое устройство, используйте «Резервное копирование и восстановление».</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Добавить на главный экран</string>
@@ -626,6 +673,9 @@
     <string name="contacts_permission">Требуется разрешение на доступ к контактам</string>
     <string name="contacts_permission_description">Чтобы просматривать свои контакты, предоставьте разрешение на доступ к контактам.</string>
     <string name="search_contacts_permission_description">Чтобы выполнять поиск по контактам и определять входящие звонки, предоставьте приложение доступ к контактам.</string>
+    <string name="save_local_blocked_by_system">Не удаётся сохранить локальный контакт: по умолчанию для новых контактов используется облачная учётная запись. Измените это в настройках системы или выберите другую учетную запись.</string>
+    <string name="fsi_banner_title">Полноэкранные вызовы ограничены</string>
+    <string name="fsi_banner_message">Входящие звонки могут отображаться на экране блокировки неправильно. Разрешите полноэкранные уведомления, чтобы звонки отображались корректно при заблокированном экране.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">Признак номер по умолчанию удален</string>
@@ -709,17 +759,100 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Резервное копирование и восстановление</string>
-    <string name="restoring_backup">Восстановление резервной копии…</string>
-    <string name="backup_created">Резервная копия создана</string>
-    <string name="backup_created_description">Резервная копия сохранена в: %s</string>
-    <string name="restore_complete">Восстановление завершено</string>
-    <string name="restore_complete_description">Ваши данные были успешно восстановлены. Пожалуйста, перезапустите приложение.</string>
-    <string name="operation_failed">Операция завершилась неудачей</string>
+    <string name="backup_and_restore_supporting">Сохраняйте настройки, фоны звонков, контакты и журнал звонков в файл</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Создать резервную копию</string>
-    <string name="create_backup_subtitle">Сохранить настройки приложения и заметки о звонках</string>
-    <string name="failed_to_create_backup">Не удалось создать резервную копию</string>
-    <string name="restore_backup">Восстановить резервную копию</string>
-    <string name="restore_backup_subtitle">Восстановить настройки приложения и заметки о звонках</string>
+    <string name="restore_backup">Восстановить из копии</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Выберите данные для включения в резервную копию</string>
+    <string name="backup_settings_supporting">Параметры приложения, включая пользовательские шрифты (оформление экрана звонка копируется отдельно)</string>
+    <string name="backup_contacts_supporting">Список контактов устройства и локальных контактов</string>
+    <string name="backup_private_contacts_supporting">Приватные контакты, хранящиеся только в этом приложении (не в системной адресной книге)</string>
+    <string name="backup_call_backgrounds_title">Оформления экрана вызова</string>
+    <string name="backup_call_backgrounds_supporting">Фоны и стили контактов (шрифт, цвет, размытие), оформление экрана звонка по умолчанию и все файлы изображений фонов</string>
+    <string name="backup_call_logs_supporting">История и журнал звонков устройства</string>
+    <string name="backup_call_notes_supporting">Заметки к контактам и отдельные заметки</string>
+    <string name="backup_share_button">Поделиться копией</string>
+    <string name="backup_save_button">Сохранить копию</string>
+    <string name="backup_auto_backup_title">Автоматическое резервное копирование</string>
+    <string name="backup_auto_backup_enabled">Включено · Автоматические копии запланированы</string>
+    <string name="backup_auto_backup_disabled">Выключено · Настройте автоматическое копирование</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Настройки автоматического резервного копирования</string>
+    <string name="auto_backup_enabled_supporting">Автоматическое копирование включено</string>
+    <string name="auto_backup_disabled_supporting">Включите, чтобы автоматически создавать копии данных</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Папка для копий</string>
+    <string name="auto_backup_folder_none">Папка не выбрана</string>
+    <string name="auto_backup_folder_none_hint">Папка не выбрана • Нажмите, чтобы выбрать папку для копий</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">Что копировать</string>
+    <string name="auto_backup_what_summary_none">Ничего не выбрано</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Создавать копию каждые:</string>
+    <string name="auto_backup_interval_value_label">Значение</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Минута</item>
+        <item quantity="few">Минуты</item>
+        <item quantity="many">Минут</item>
+        <item quantity="other">Минуты</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Час</item>
+        <item quantity="few">Часа</item>
+        <item quantity="many">Часов</item>
+        <item quantity="other">Часа</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">День</item>
+        <item quantity="few">Дня</item>
+        <item quantity="many">Дней</item>
+        <item quantity="other">Дня</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Автоудаление копий</string>
+    <string name="auto_backup_delete_by_time_title">Автоудаление по возрасту</string>
+    <string name="auto_backup_delete_by_time_supporting">Удалять копии старше:</string>
+    <string name="auto_backup_delete_amount_label">Количество</string>
+    <string name="auto_backup_delete_by_count_title">Автоудаление по количеству</string>
+    <string name="auto_backup_delete_by_count_supporting">Максимальное число копий:</string>
+    <string name="auto_backup_delete_count_label">Число</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Выберите файл резервной копии .rphone из хранилища</string>
+    <string name="restore_no_file_selected">Файл резервной копии не выбран</string>
+    <string name="restore_tap_to_choose">Нажмите, чтобы выбрать файл для восстановления</string>
+    <string name="restore_tap_to_choose_another">Нажмите, чтобы выбрать другой файл для восстановления</string>
+    <string name="restore_file_size">%1$d КБ</string>
+    <string name="restore_select_items_hint">Выберите элементы для восстановления из этого файла</string>
+    <string name="restore_not_in_backup">Отсутствует в этой копии</string>
+    <string name="restore_selected_button">Восстановить выбранное</string>
+    <string name="restore_backup_version">Версия резервной копии: %1$d</string>
+    <string name="restore_backup_created_at">Создана: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Эта копия создана более новой версией приложения (копия v%1$d, приложение v%2$d). Некоторые данные могут восстановиться некорректно.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">Создание резервной копии…</string>
+    <string name="backup_creating_message">Подождите, архив резервной копии создаётся.</string>
+    <string name="backup_restoring_title">Восстановление из копии…</string>
+    <string name="backup_restoring_message">Подождите, выбранные данные восстанавливаются.</string>
+    <string name="backup_success_title">Копия создана</string>
+    <string name="backup_success_message">Файл резервной копии успешно создан:\n%1$s</string>
+    <string name="restore_success_title">Восстановление завершено</string>
+    <string name="restore_success_message">Данные и настройки успешно восстановлены. Рекомендуется перезапустить приложение, чтобы применить все визуальные изменения.</string>
+    <string name="backup_error_title">Операция не выполнена</string>
+    <string name="backup_error_save">Не удалось сохранить копию</string>
+    <string name="backup_error_create">Не удалось создать копию</string>
+    <string name="backup_error_restore">Не удалось восстановить данные</string>
+    <string name="backup_error_read_file">Не удалось прочитать файл копии</string>
+    <string name="backup_error_unknown">Неизвестная ошибка при восстановлении</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Карманный режим включен</string>

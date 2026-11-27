@@ -10,13 +10,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class FlashNotificationManager(
     private val context: Context,
     private val preferenceManager: PreferenceManager
-) {
+) : java.io.Closeable {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var flashJob: Job? = null
 
@@ -57,10 +59,10 @@ class FlashNotificationManager(
             try {
                 while (isActive) {
                     setTorch(cameraId, true)
-                    delay(250.toLong())
+                    delay(250.toLong().milliseconds)
                     if (!isActive) break
                     setTorch(cameraId, false)
-                    delay(250.toLong())
+                    delay(250.toLong().milliseconds)
                 }
             } finally {
                 setTorch(cameraId, false)
@@ -76,6 +78,13 @@ class FlashNotificationManager(
         scope.launch {
             setTorch(cameraId, false)
         }
+    }
+
+    /** Cancel the internal scope; called from [CallService.onDestroy]. */
+    override fun close() {
+        flashJob?.cancel()
+        flashJob = null
+        scope.cancel()
     }
 
     private fun setTorch(cameraId: String, enabled: Boolean) {

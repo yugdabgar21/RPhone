@@ -47,6 +47,11 @@
     <string name="add">افزودن</string>
     <string name="use_number">استفاده از شماره: %s</string>
     <string name="scroll_to_top">پیمایش به بالا</string>
+    <string name="details">جزئیات</string>
+    <string name="saved">ذخیره شد</string>
+    <string name="save_failed">ذخیره ناموفق بود</string>
+    <string name="warning">هشدار</string>
+    <string name="edit_number_before_call">ویرایش شماره قبل از تماس</string>
 
     <!-- Search -->
     <string name="search">جستجو</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">همکاران</string>
     <string name="development_team">تیم توسعه</string>
-    <string name="apps_that_inspired_us">برنامه‌هایی که الهام‌بخش ما بودند</string>
+    <string name="origin_and_credits">منشأ و قدردانی‌ها</string>
 
     <!-- Settings -->
     <string name="settings">تنظیمات</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">کشیدن عمودی</string>
     <string name="dialpad_animations">انیمیشن‌های صفحه کلید</string>
     <string name="dialpad_animations_subtitle">نمایش انیمیشن‌ها هنگام تایپ اعداد</string>
+    <string name="hide_dialpad_letters">پنهان کردن حروف روی صفحه کلید</string>
     <string name="hide_voice_search">پنهان کردن جستجوی صوتی</string>
     <string name="hide_voice_search_subtitle">دکمه جستجوی صوتی را پنهان می‌کند</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">به طور خودکار به بلندگو تغییر دهید زمانی که گوشی از گوش دور است، و زمانی که نزدیک است به گوشی برگردید</string>
     <string name="fullscreen_calls">تماس‌های تمام صفحه</string>
     <string name="fullscreen_calls_subtitle">تماس‌های ورودی همیشه در حالت تمام صفحه نمایش داده می‌شوند</string>
+    <string name="fullscreen_calls_off_subtitle">تماس‌های ورودی در صورت امکان به‌صورت اعلان نمایش داده می‌شوند</string>
+    <string name="open_call_screen_from_notification">باز کردن صفحه تماس پس از پاسخ</string>
+    <string name="open_call_screen_from_notification_subtitle">نمایش صفحه تماس هنگام پاسخ دادن از اعلان. برای ماندن در برنامه فعلی خاموش کنید</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">شماره‌گیری سریع</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">تخصیص نیافته</string>
     <string name="settings_speed_dial_no_number">بدون شماره</string>
     <string name="settings_speed_dial_open">تنظیمات شماره‌گیری سریع باز شود؟</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">محدودیت تماس‌های اخیر</string>
+    <string name="settings_call_log_limit_supporting">تعداد ورودی‌های لاگ تماس اخیر بارگذاری‌شده را محدود کنید تا سرعت بارگذاری و عملکرد بهبود یابد</string>
+    <string name="settings_call_log_limit_100">۱۰۰ تماس</string>
+    <string name="settings_call_log_limit_250">۲۵۰ تماس</string>
+    <string name="settings_call_log_limit_500">۵۰۰ تماس</string>
+    <string name="settings_call_log_limit_1000">۱٬۰۰۰ تماس</string>
+    <string name="settings_call_log_limit_unlimited">نامحدود</string>
+    <string name="settings_include_day_of_week">نمایش روز هفته در سرصفحه‌های تاریخ</string>
+    <string name="settings_include_day_of_week_supporting">روز هفته را به سرصفحه‌های تاریخ در تماس‌های اخیر شما اضافه می‌کند</string>
 
     <string name="quick_response">پاسخ سریع</string>
     <string name="quick_responses">پاسخ‌های سریع</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">پس‌زمینه پیش‌فرض تماس</string>
     <string name="settings_call_default_background_set">یک تصویر سفارشی در هر تماس نمایش داده می‌شود</string>
     <string name="settings_call_default_background_none">تنظیم نشده — تماس‌ها از تم برنامه استفاده می‌کنند</string>
-    <string name="settings_interface_hide_avatar_with_bg">پنهان کردن تصویر پروفایل در صورت وجود پس‌زمینه</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">پنهان کردن آواتار تماس‌گیرنده در صفحه تماس وقتی پس‌زمینه تماس فعال است</string>
+    <string name="settings_interface_hide_avatar_with_bg">پنهان کردن تصویر پروفایل با پس‌زمینه پیش‌فرض</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">پس‌زمینه‌های سفارشی تماس همیشه آواتار تماس‌گیرنده را پنهان می‌کنند. این تنظیم فقط برای پس‌زمینه پیش‌فرض اعمال می‌شود</string>
+    <string name="calling_card_customize_title">سفارشی‌سازی</string>
+    <string name="calling_card_next">بعدی</string>
+    <string name="calling_card_no_photo">هیچ عکسی انتخاب نشده</string>
+    <string name="calling_card_photo_preview">عکس انتخاب‌شده برای صفحه تماس</string>
+    <string name="calling_card_action_camera">دوربین</string>
+    <string name="calling_card_action_gallery">گالری</string>
+    <string name="calling_card_action_google_photos">Google Photos</string>
+    <string name="calling_card_action_remove">حذف</string>
+    <string name="calling_card_camera_unavailable">هیچ برنامه دوربینی روی این دستگاه موجود نیست.</string>
+    <string name="calling_card_camera_failed">ذخیره آن عکس ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="calling_card_image_unreadable">آن تصویر باز نشد. تصویر دیگری انتخاب کنید.</string>
+    <string name="calling_card_google_photos_not_installed">Google Photos نصب نیست.</string>
+    <string name="calling_card_google_photos_use_gallery">استفاده از گالری</string>
+    <string name="calling_card_color_default">تم</string>
+    <string name="calling_card_style_customized">قلم و رنگ متن سفارشی</string>
+    <string name="calling_card_font_system">پیش‌فرض</string>
+    <string name="calling_card_overrides_title">پس‌زمینه‌ها و سبک‌های تماس</string>
+    <string name="calling_card_overrides_subtitle">مدیریت پس‌زمینه‌ها و سبک‌ها برای مخاطبان و شماره‌ها</string>
+    <string name="calling_card_overrides_numbers">شماره‌ها</string>
+    <string name="calling_card_overrides_empty">هنوز پس‌زمینه یا سبک سفارشی وجود ندارد</string>
+    <string name="calling_card_override_badge_background">پس‌زمینه</string>
+    <string name="calling_card_override_badge_style">سبک</string>
+    <string name="calling_card_override_deleted">سفارشی‌سازی حذف شد</string>
+    <string name="calling_card_override_saved">سفارشی‌سازی ذخیره شد</string>
+    <string name="calling_card_override_save_failed">ذخیره پس‌زمینه ممکن نشد</string>
+    <string name="calling_card_override_unknown_contact">مخاطب #%1$s</string>
+    <string name="calling_card_sync_warning_message">ظاهر صفحه تماس فقط در این برنامه ذخیره می‌شود. با مخاطبان Google یا دفترچه‌های آدرس دیگر همگام‌سازی نمی‌شود، زیرا آنها فیلدی برای آن ندارند. تغییرات اینجا فقط بر تماس‌های این برنامه تأثیر می‌گذارد. برای انتقال این تنظیمات و تصاویر پس‌زمینه به دستگاه دیگر، از پشتیبان‌گیری و بازیابی استفاده کنید.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">افزودن به صفحه اصلی</string>
@@ -618,6 +665,9 @@
     <string name="contacts_permission">مجوز مخاطبان لازم است</string>
     <string name="contacts_permission_description">برای مشاهده مخاطبان خود، به مخاطبان اجازه دسترسی دهید.</string>
     <string name="search_contacts_permission_description">برای جستجوی مخاطبان و شناسایی تماس‌های ورودی، به مخاطبان اجازه دسترسی دهید.</string>
+    <string name="save_local_blocked_by_system">امکان ذخیره مخاطب محلی وجود ندارد: حساب پیش‌فرض سیستم برای مخاطبان جدید روی یک حساب ابری تنظیم شده است. آن را در تنظیمات سیستم تغییر دهید یا حساب دیگری انتخاب کنید.</string>
+    <string name="fsi_banner_title">تماس‌های تمام‌صفحه محدود هستند</string>
+    <string name="fsi_banner_message">ممکن است تماس‌های ورودی به‌درستی روی صفحه قفل نمایش داده نشوند. برای اینکه تماس‌ها هنگام قفل بودن صفحه به‌درستی نمایش داده شوند، اعلان‌های تمام‌صفحه را مجاز کنید.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">شماره تلفن پیش‌فرض پاک شد</string>
@@ -701,17 +751,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">پشتیبان‌گیری و بازیابی</string>
-    <string name="restoring_backup">در حال بازیابی پشتیبان…</string>
-    <string name="backup_created">پشتیبان ایجاد شد</string>
-    <string name="backup_created_description">پشتیبان در این مسیر ذخیره شد: %s</string>
-    <string name="restore_complete">بازیابی کامل شد</string>
-    <string name="restore_complete_description">داده‌های شما با موفقیت بازیابی شدند. لطفاً برنامه را مجدداً راه‌اندازی کنید.</string>
-    <string name="operation_failed">عملیات ناموفق</string>
+    <string name="backup_and_restore_supporting">تنظیمات برنامه، پس‌زمینه‌های تماس، مخاطبان و لاگ‌های تماس را در یک فایل ذخیره کنید</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">ایجاد پشتیبان</string>
-    <string name="create_backup_subtitle">ذخیره تنظیمات برنامه و یادداشت‌های تماس</string>
-    <string name="failed_to_create_backup">ایجاد پشتیبان ناموفق</string>
     <string name="restore_backup">بازیابی پشتیبان</string>
-    <string name="restore_backup_subtitle">بازیابی تنظیمات برنامه و یادداشت‌های تماس</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">داده‌هایی را که می‌خواهید در فایل پشتیبان قرار گیرند انتخاب کنید</string>
+    <string name="backup_settings_supporting">تنظیمات برنامه، شامل قلم‌های سفارشی (ظاهر صفحه تماس به‌طور جداگانه پشتیبان‌گیری می‌شود)</string>
+    <string name="backup_contacts_supporting">فهرست مخاطبان دستگاه و مخاطبان محلی</string>
+    <string name="backup_private_contacts_supporting">مخاطبان خصوصی که فقط در این برنامه ذخیره شده‌اند (نه در دفترچه آدرس سیستم)</string>
+    <string name="backup_call_backgrounds_title">ظاهر صفحه تماس</string>
+    <string name="backup_call_backgrounds_supporting">پس‌زمینه‌ها و سبک‌های مخاطبان (قلم، رنگ، محو)، ظاهر پیش‌فرض صفحه تماس و همه فایل‌های تصویر پس‌زمینه</string>
+    <string name="backup_call_logs_supporting">تاریخچه و لاگ‌های تماس دستگاه</string>
+    <string name="backup_call_notes_supporting">یادداشت‌های مخاطبان و یادداشت‌های مستقل عمومی</string>
+    <string name="backup_share_button">اشتراک‌گذاری پشتیبان</string>
+    <string name="backup_save_button">ذخیره پشتیبان</string>
+    <string name="backup_auto_backup_title">پشتیبان‌گیری خودکار</string>
+    <string name="backup_auto_backup_enabled">فعال · پشتیبان‌گیری‌های خودکار زمان‌بندی شده</string>
+    <string name="backup_auto_backup_disabled">غیرفعال · پیکربندی پشتیبان‌گیری خودکار</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">تنظیمات پشتیبان‌گیری خودکار</string>
+    <string name="auto_backup_enabled_supporting">پشتیبان‌گیری خودکار روشن است</string>
+    <string name="auto_backup_disabled_supporting">برای ایجاد پشتیبان‌های خودکار از داده‌های خود فعال کنید</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">پوشه پشتیبان</string>
+    <string name="auto_backup_folder_none">هیچ پوشه‌ای انتخاب نشده</string>
+    <string name="auto_backup_folder_none_hint">هیچ پوشه‌ای انتخاب نشده • برای انتخاب پوشه پشتیبان ضربه بزنید</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">چه چیزی پشتیبان‌گیری شود</string>
+    <string name="auto_backup_what_summary_none">هیچ‌چیز انتخاب نشده</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">پشتیبان‌گیری هر:</string>
+    <string name="auto_backup_interval_value_label">مقدار</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">دقیقه</item>
+        <item quantity="other">دقیقه</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">ساعت</item>
+        <item quantity="other">ساعت</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">روز</item>
+        <item quantity="other">روز</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">حذف خودکار پشتیبان‌ها</string>
+    <string name="auto_backup_delete_by_time_title">حذف خودکار پشتیبان‌ها بر اساس سن</string>
+    <string name="auto_backup_delete_by_time_supporting">حذف پشتیبان‌های قدیمی‌تر از:</string>
+    <string name="auto_backup_delete_amount_label">مقدار</string>
+    <string name="auto_backup_delete_by_count_title">حذف خودکار پشتیبان‌ها بر اساس تعداد</string>
+    <string name="auto_backup_delete_by_count_supporting">حداکثر تعداد پشتیبان برای نگهداری:</string>
+    <string name="auto_backup_delete_count_label">تعداد</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">یک فایل پشتیبان .rphone از حافظه خود انتخاب کنید</string>
+    <string name="restore_no_file_selected">هیچ فایل پشتیبانی انتخاب نشده</string>
+    <string name="restore_tap_to_choose">برای انتخاب فایل پشتیبان جهت بازیابی ضربه بزنید</string>
+    <string name="restore_tap_to_choose_another">برای انتخاب فایل پشتیبان دیگر جهت بازیابی ضربه بزنید</string>
+    <string name="restore_file_size">%1$d کیلوبایت</string>
+    <string name="restore_select_items_hint">موارد قابل بازیابی از این فایل را انتخاب کنید</string>
+    <string name="restore_not_in_backup">در این پشتیبان موجود نیست</string>
+    <string name="restore_selected_button">بازیابی موارد انتخاب‌شده</string>
+    <string name="restore_backup_version">نسخه پشتیبان: %1$d</string>
+    <string name="restore_backup_created_at">ایجاد شده: %1$s</string>
+    <string name="restore_backup_newer_version_warning">این پشتیبان توسط نسخه جدیدتری از برنامه ایجاد شده است (پشتیبان v%1$d، برنامه v%2$d). برخی داده‌ها ممکن است به‌درستی بازیابی نشوند.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">در حال ایجاد پشتیبان…</string>
+    <string name="backup_creating_message">لطفاً تا ایجاد آرشیو پشتیبان صبر کنید.</string>
+    <string name="backup_restoring_title">در حال بازیابی پشتیبان…</string>
+    <string name="backup_restoring_message">لطفاً تا بازیابی داده‌های انتخاب‌شده صبر کنید.</string>
+    <string name="backup_success_title">پشتیبان ایجاد شد</string>
+    <string name="backup_success_message">فایل پشتیبان شما با موفقیت ایجاد شد:\n%1$s</string>
+    <string name="restore_success_title">بازیابی کامل شد</string>
+    <string name="restore_success_message">داده‌ها و تنظیمات شما با موفقیت بازیابی شدند. توصیه می‌شود برنامه را مجدداً راه‌اندازی کنید تا همه تغییرات ظاهری اعمال شوند.</string>
+    <string name="backup_error_title">عملیات ناموفق</string>
+    <string name="backup_error_save">ذخیره پشتیبان ناموفق بود</string>
+    <string name="backup_error_create">ایجاد پشتیبان ناموفق بود</string>
+    <string name="backup_error_restore">بازیابی ناموفق بود</string>
+    <string name="backup_error_read_file">خواندن فایل پشتیبان ناموفق بود</string>
+    <string name="backup_error_unknown">خطای ناشناخته در حین بازیابی</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">حالت جیب فعال است</string>

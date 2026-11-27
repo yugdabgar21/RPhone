@@ -1,3 +1,5 @@
+// Based on RivoPhoneApp by user-grinch (© 2025-2026 RivoPhone Project / user-grinch), GPL-3.0.
+// Modified by Goodwy on 2026-11-12.
 package dev.goodwy.rphone.controller
 
 import android.accounts.Account
@@ -6,9 +8,13 @@ import android.net.Uri
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.goodwy.rphone.controller.util.ContactUtils
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.device_only
 import dev.goodwy.rphone.modal.data.Contact
+import dev.goodwy.rphone.modal.data.LOCAL_SOURCE_KEY
+import dev.goodwy.rphone.modal.data.PRIVATE_SOURCE_KEY
+import dev.goodwy.rphone.modal.data.accountSourceKey
 import dev.goodwy.rphone.modal.db.TrashedContactDao
 import dev.goodwy.rphone.modal.db.TrashedContactEntity
 import dev.goodwy.rphone.modal.repository.ContactsRepository
@@ -90,12 +96,9 @@ class ContactsViewModel(
      * Device-only contacts (no account at all) use the pseudo source "local|local", contacts that
      * only exist inside the app use "private|private", everything else "type|name".
      */
-    private fun visibilityKeyOf(contact: Contact): String = when {
-        contact.accountType == null && contact.accountName == null ->
-            if (contact.isPrivate) "private|private" else "local|local"
-
-        else -> "${contact.accountType}|${contact.accountName}"
-    }
+    private fun visibilityKeysOf(contact: Contact): Set<String> = contact.effectiveSourceKeys
+    private fun isVisibleFromSelectedSources(contact: Contact, visibleAccounts: Set<String>?) =
+        visibleAccounts == null || contact.effectiveSourceKeys.any { it in visibleAccounts }
 
     /**
      * All contacts, reduced to the sources the user has enabled in the contact source settings.
@@ -107,7 +110,7 @@ class ContactsViewModel(
         _visibleAccounts
     ) { contacts, visibleAccounts ->
         if (visibleAccounts == null) contacts
-        else contacts.filter { visibleAccounts.contains(visibilityKeyOf(it)) }
+        else contacts.filter { isVisibleFromSelectedSources(it, visibleAccounts) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val filteredAvailableAccounts: StateFlow<List<Account>> = combine(
@@ -118,37 +121,36 @@ class ContactsViewModel(
             accounts
         } else {
             accounts.filter { account ->
-                val key = "${account.type}|${account.name}"
-                visibleAccounts.contains(key)
+                visibleAccounts.contains(accountSourceKey(account.type, account.name))
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val filteredContacts = combine(
+    private val baseFilteredContacts = combine(
         _allContacts,
         _selectedAccount,
         _showPrivateOnly,
         _showLocalOnly,
-        _visibleAccounts,
-        _sortOrder
-    ) { args ->
-        val contacts = args[0] as List<Contact>
-        val account = args[1] as Account?
-        val privateOnly = args[2] as Boolean
-        val localOnly = args[3] as Boolean
-        val visibleAccounts = args[4] as Set<String>?
-        val sortOrder = args[5] as Int
-
-        val baseFiltered = when {
+        _visibleAccounts
+    ) { contacts, account, privateOnly, localOnly, visibleAccounts ->
+        when {
             privateOnly -> contacts.filter { it.isPrivate }
-            localOnly -> contacts.filter { it.accountName == null && it.accountType == null && !it.isPrivate }
+            localOnly -> contacts.filter { !it.isPrivate && "local|local" in visibilityKeysOf(it) }
             account == null -> {
                 if (visibleAccounts == null) contacts
-                else contacts.filter { contact -> visibleAccounts.contains(visibilityKeyOf(contact)) }
+                else contacts.filter { contact -> isVisibleFromSelectedSources(contact, visibleAccounts) }
             }
-            else -> contacts.filter { it.accountName == account.name && it.accountType == account.type }
+            else -> contacts.filter { contact ->
+                accountSourceKey(account.type, account.name) in visibilityKeysOf(contact) &&
+                        isVisibleFromSelectedSources(contact, visibleAccounts)
+            }
         }
+    }
 
+    val filteredContacts = combine(
+        baseFilteredContacts,
+        _sortOrder
+    ) { baseFiltered, sortOrder ->
         if (sortOrder == 1) {
             baseFiltered.sortedBy {
                 it.familyName.lowercase().ifBlank { it.displayName.lowercase() }
@@ -269,10 +271,10 @@ class ContactsViewModel(
         _displayOrder.value = order
     }
 
-    fun toggleFavorite(contact: Contact, add: Boolean = false) {
+    fun toggleFavorite(contact: Contact, add: Boolean? = null) {
         viewModelScope.launch {
-            val newFavStatus = !contact.isFavorite
-            contactsRepo.toggleFavorite(contact.id, if (add) true else newFavStatus)
+            val newFavStatus = add ?: !contact.isFavorite
+            contactsRepo.toggleFavorite(contact.id, if (add ?: false) true else newFavStatus)
 
             val currentOrder = preferenceManager.getFavoritesOrder().toMutableList()
             if (newFavStatus) {
@@ -297,6 +299,8 @@ class ContactsViewModel(
             fetchContacts()
         }
     }
+
+    fun canCreateLocalContacts(): Boolean = contactsRepo.canCreateLocalContacts()
 
     suspend fun saveContact(contact: Contact) {
         contactsRepo.saveContact(contact)
@@ -324,9 +328,9 @@ class ContactsViewModel(
             return null
         }
 
-        if (lastUsedName != null && lastUsedType != null) {
-            val lastUsed = Account(lastUsedName, lastUsedType)
-            if (_availableAccountsForMoving.value.contains(lastUsed)) {
+        if (!lastUsedName.isNullOrBlank() && !lastUsedType.isNullOrBlank()) {
+            val lastUsed = ContactUtils.getAccount(lastUsedName, lastUsedType)
+            if (lastUsed != null && _availableAccountsForMoving.value.contains(lastUsed)) {
                 return lastUsed
             }
         }
@@ -343,19 +347,20 @@ class ContactsViewModel(
         val accounts = _availableAccountsForMoving.value
         if (accounts.isEmpty()) return null
 
-        val accountCounts = mutableMapOf<String, Account>()
         val counts = mutableMapOf<String, Int>()
-
         _allContacts.value.forEach { contact ->
-            if (contact.accountName != null && contact.accountType != null) {
-                val key = "${contact.accountName}|${contact.accountType}"
-                counts[key] = counts.getOrDefault(key, 0) + 1
-                accountCounts[key] = Account(contact.accountName, contact.accountType)
-            }
+            contact.effectiveSourceKeys
+                .filter { it != PRIVATE_SOURCE_KEY && it != LOCAL_SOURCE_KEY }
+                .forEach { key -> counts[key] = counts.getOrDefault(key, 0) + 1 }
         }
 
-        val maxEntry = counts.maxByOrNull { it.value }
-        return maxEntry?.let { accountCounts[it.key] }
+        val maxKey = counts.maxByOrNull { it.value }?.key ?: return null
+        val sep = maxKey.indexOf('|')
+        if (sep <= 0) return null
+        val type = maxKey.substring(0, sep)
+        val name = maxKey.substring(sep + 1)
+        return accounts.firstOrNull { it.type == type && it.name == name }
+            ?: ContactUtils.getAccount(name, type)
     }
 
     fun fetchTrashedContacts() {
@@ -481,12 +486,12 @@ class ContactsViewModel(
         }
     }
 
-    fun moveContacts(contactIds: List<String>, account: Account?): Map<String, String> {
-        var newIdsMap: Map<String, String> = emptyMap()
-        viewModelScope.launch {
-            newIdsMap = contactsRepo.moveContacts(contactIds, account?.name, account?.type)
-            fetchContacts()
+    suspend fun moveContacts(contactIds: List<String>, account: Account?): Map<String, String> {
+        val newIdsMap = withContext(Dispatchers.IO) {
+            contactsRepo.moveContacts(contactIds, account?.name, account?.type)
         }
+        val freshContacts = withContext(Dispatchers.IO) { contactsRepo.getContacts() }
+        _allContacts.value = freshContacts
         return newIdsMap
     }
 
@@ -564,18 +569,18 @@ class ContactsViewModel(
         }
     }
 
-    fun makeContactPrivate(contactId: String) {
-        viewModelScope.launch {
+    suspend fun makeContactPrivate(contactId: String) {
+        withContext(Dispatchers.IO) {
             contactsRepo.makeContactPrivate(contactId)
-            fetchContacts()
         }
+        fetchContacts()
     }
 
-    fun makeContactPublic(contactId: String) {
-        viewModelScope.launch {
+    suspend fun makeContactPublic(contactId: String) {
+        withContext(Dispatchers.IO) {
             contactsRepo.makeContactPublic(contactId)
-            fetchContacts()
         }
+        fetchContacts()
     }
 
     fun exportPrivateContacts(uri: Uri) {
@@ -610,10 +615,9 @@ class ContactsViewModel(
         get() {
             val map = mutableMapOf<String, Int>()
             _allContacts.value.forEach { contact ->
-                val key = "${contact.accountName}|${contact.accountType}"
-                if (contact.accountName != null) {
-                    map[key] = map.getOrDefault(key, 0) + 1
-                }
+                contact.effectiveSourceKeys
+                    .filter { it != PRIVATE_SOURCE_KEY && it != LOCAL_SOURCE_KEY }
+                    .forEach { key -> map[key] = map.getOrDefault(key, 0) + 1 }
             }
             return map
         }
@@ -622,8 +626,8 @@ class ContactsViewModel(
         return contactsRepo.getRawContactsForContact(contactId)
             .map { raw ->
                 ContactsRepository.ContactSource(
-                    accountName = raw.accountName?.takeIf { it.isNotBlank() } ?: "Unknown",
-                    accountType = raw.accountType?.takeIf { it.isNotBlank() } ?: "Unknown",
+                    accountName = raw.accountName?.takeIf { it.isNotBlank() },
+                    accountType = raw.accountType?.takeIf { it.isNotBlank() },
                     isPrimary = false, // Will be updated later
                     rawContactId = raw.rawContactId
                 )

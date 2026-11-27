@@ -5,9 +5,11 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.os.Bundle
 import android.provider.CallLog
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import dev.goodwy.rphone.controller.util.BlockedNumbersManager
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.normalizePhoneNumber
 import dev.goodwy.rphone.modal.`interface`.ICallLogRepository
@@ -21,6 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class CallLogRepository(
     private val context: Context,
@@ -36,31 +41,48 @@ class CallLogRepository(
     private val CONTACT_MAP_TTL = 60_000L // 1 minute
     private val contactMapMutex = Mutex()
 
-    override suspend fun getCallLogs(): List<CallLogEntry> = withContext(Dispatchers.IO) {
-        val callLogs = mutableListOf<CallLogEntry>()
-
-
-        val contactMap = contactMapMutex.withLock {
+    private suspend fun getOrFetchContactMap(): Map<String, Contact> {
+        // Check cache under the lock first (fast path)
+        contactMapMutex.withLock {
+            val existing = cachedContactMap
             val now = System.currentTimeMillis()
-            if (cachedContactMap != null && now - lastContactMapUpdate < CONTACT_MAP_TTL) {
-                cachedContactMap!!
+            if (existing != null && now - lastContactMapUpdate < CONTACT_MAP_TTL) {
+                return existing
+            }
+        }
+
+        // Fetch outside the lock so coroutines don't block each other
+        val allContacts = try { contactsRepo.getContacts() } catch (e: Exception) { emptyList() }
+        if (allContacts.isEmpty()) {
+            return emptyMap()
+        }
+        val map = mutableMapOf<String, Contact>()
+        allContacts.forEach { contact ->
+            contact.phoneNumbers.forEach { number ->
+                val normalized = normalizePhoneNumber(number)
+                val key = if (normalized.length >= 10) normalized.takeLast(10) else normalized
+                map[key] = contact
+            }
+        }
+
+        // Write back under lock — only update if no other coroutine already wrote a fresher value
+        return contactMapMutex.withLock {
+            val now = System.currentTimeMillis()
+            val existing = cachedContactMap
+            if (existing != null && now - lastContactMapUpdate < CONTACT_MAP_TTL) {
+                // Another coroutine already refreshed; discard our result and return theirs
+                existing
             } else {
-                // Optimization: Fetch all contacts once for quick lookup
-                val allContacts = try { contactsRepo.getContacts() } catch (e: Exception) { emptyList() }
-                val map = mutableMapOf<String, Contact>()
-                allContacts.forEach { contact ->
-                    contact.phoneNumbers.forEach { number ->
-                        val normalized = normalizePhoneNumber(number)
-                        // Use last 10 digits as key for flexible matching (local vs international)
-                        val key = if (normalized.length >= 10) normalized.takeLast(10) else normalized
-                        map[key] = contact
-                    }
-                }
                 cachedContactMap = map
                 lastContactMapUpdate = now
                 map
             }
         }
+    }
+
+    override suspend fun getCallLogs(groupSameDayNumber: Boolean): List<CallLogEntry> = withContext(Dispatchers.IO) {
+        val callLogs = mutableListOf<CallLogEntry>()
+        val contactMap = getOrFetchContactMap()
 
         val baseProjection = mutableListOf(
             CallLog.Calls._ID,
@@ -73,22 +95,30 @@ class CallLogRepository(
             CallLog.Calls.DURATION
         )
 
-        baseProjection.add("phone_account_label")
         baseProjection.add(CallLog.Calls.PHONE_ACCOUNT_ID)
         baseProjection.add(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
 
+        val limit = preferenceManager.getCallLogLimit()
+        val uri = if (limit > 0) {
+            CallLog.Calls.CONTENT_URI.buildUpon()
+                .appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, limit.toString())
+                .build()
+        } else {
+            CallLog.Calls.CONTENT_URI
+        }
+
         try {
             val cursor = contentResolver.query(
-                CallLog.Calls.CONTENT_URI,
+                uri,
                 baseProjection.toTypedArray(),
                 null,
                 null,
                 "${CallLog.Calls.DATE} DESC"
             )
 
-            cursor?.use { parseCursor(it, callLogs, contactMap) }
+            cursor?.use { parseCursor(it, callLogs, contactMap, limit, groupSameDayNumber) }
         } catch (e: Exception) {
-            // If the above fails due to "phone_account_label" or other columns, try a safer subset
+            // If the above fails, try a safer subset
             try {
                 val safeProjection = arrayOf(
                     CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
@@ -103,7 +133,7 @@ class CallLogRepository(
                     null,
                     "${CallLog.Calls.DATE} DESC"
                 )
-                cursor?.use { parseCursor(it, callLogs, contactMap) }
+                cursor?.use { parseCursor(it, callLogs, contactMap, limit, groupSameDayNumber) }
             } catch (e2: Exception) {
                 e2.printStackTrace()
             }
@@ -137,7 +167,13 @@ class CallLogRepository(
         }
     }
 
-    private fun parseCursor(cursor: Cursor, callLogs: MutableList<CallLogEntry>, contactMap: Map<String, Contact>) {
+    private fun parseCursor(
+        cursor: Cursor,
+        callLogs: MutableList<CallLogEntry>,
+        contactMap: Map<String, Contact>,
+        limit: Int = 0,
+        groupSameDayNumber: Boolean = true
+    ) {
         val idIdx = cursor.getColumnIndex(CallLog.Calls._ID)
         val numberIdx = cursor.getColumnIndex(CallLog.Calls.NUMBER)
         val cachedNameIdx = cursor.getColumnIndex(CallLog.Calls.CACHED_NAME)
@@ -147,7 +183,6 @@ class CallLogRepository(
         val dateIdx = cursor.getColumnIndex(CallLog.Calls.DATE)
         val durationIdx = cursor.getColumnIndex(CallLog.Calls.DURATION)
 
-        val labelIdx = cursor.getColumnIndex("phone_account_label")
         val accountIdIdx = cursor.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
         val componentNameIdx = cursor.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
 
@@ -156,20 +191,31 @@ class CallLogRepository(
         val unknownLabel = context.getString(R.string.label_unknown)
 
         val displayOrder = preferenceManager.getInt(PreferenceManager.KEY_CONTACT_DISPLAY_ORDER, 0)
+        val blockedPatterns = BlockedNumbersManager.getBlockedPatterns(context)
+
+        val zone = ZoneId.systemDefault()
+        fun dayKey(dateMillis: Long): LocalDate =
+            Instant.ofEpochMilli(dateMillis).atZone(zone).toLocalDate()
+        var lastEntryDay: LocalDate? = null
 
         while (cursor.moveToNext()) {
+            if (limit > 0 && tempLogs.size >= limit) {
+                break
+            }
             val callId = cursor.getLong(idIdx)
             val number = cursor.getString(numberIdx) ?: unknownLabel
             val type = cursor.getInt(typeIdx)
             val date = cursor.getLong(dateIdx)
             val duration = cursor.getLong(durationIdx)
 
-            var simLabel = if (labelIdx != -1) cursor.getString(labelIdx) else null
+            var simLabel: String? = null
 
-            val isBlocked = type == CallLog.Calls.BLOCKED_TYPE// || type == CallLog.Calls.REJECTED_TYPE
+            val isBlocked = type == CallLog.Calls.BLOCKED_TYPE ||
+                ((type == CallLog.Calls.REJECTED_TYPE || type == CallLog.Calls.MISSED_TYPE) &&
+                    BlockedNumbersManager.matchesAnyPattern(number, blockedPatterns))
 
             // If label is missing, try to resolve it from account ID
-            if (simLabel.isNullOrEmpty() && accountIdIdx != -1 && componentNameIdx != -1) {
+            if (accountIdIdx != -1 && componentNameIdx != -1) {
                 val accountId = cursor.getString(accountIdIdx)
                 val componentStr = cursor.getString(componentNameIdx)
 
@@ -213,32 +259,46 @@ class CallLogRepository(
                 else -> number
             }
 
-            val lastEntry = tempLogs.lastOrNull()
-            if (lastEntry != null && lastEntry.number == number) {
-                tempLogs[tempLogs.size - 1] = lastEntry.copy(
-                    types = lastEntry.types + type,
-                    ids = lastEntry.ids + callId
+            val singleEntry =
+                CallLogEntry(
+                    id = callId,
+                    number = number,
+                    name = displayName,
+                    type = type,
+                    date = date,
+                    duration = duration,
+                    photoUri = photoUri,
+                    contactId = contactId,
+                    simLabel = simLabel,
+                    isBlocked = isBlocked,
+                    types = listOf(type),
+                    ids = listOf(callId),
+                    isCallerIdName = isCallerIdName,
+                    phoneType = phoneType,
+                    phoneLabel = phoneLabel
                 )
-            } else {
-                tempLogs.add(
-                    CallLogEntry(
-                        id = callId,
-                        number = number,
-                        name = displayName,
-                        type = type,
-                        date = date,
-                        duration = duration,
-                        photoUri = photoUri,
-                        contactId = contactId,
-                        simLabel = simLabel,
-                        isBlocked = isBlocked,
-                        types = listOf(type),
-                        ids = listOf(callId),
-                        isCallerIdName = isCallerIdName,
-                        phoneType = phoneType,
-                        phoneLabel = phoneLabel
+
+            if (groupSameDayNumber) {
+                val lastEntry = tempLogs.lastOrNull()
+                // Group only if the number and date are the same
+                val sameDay = if (lastEntry != null) {
+                    val lastDay = lastEntryDay ?: dayKey(lastEntry.date).also { lastEntryDay = it }
+                    lastDay == dayKey(date)
+                } else false
+
+                if (lastEntry != null && lastEntry.number == number && sameDay) {
+                    val currentSubLogs = if (lastEntry.subLogs.isEmpty()) listOf(lastEntry) else lastEntry.subLogs
+                    tempLogs[tempLogs.size - 1] = lastEntry.copy(
+                        types = lastEntry.types + type,
+                        ids = lastEntry.ids + callId,
+                        subLogs = currentSubLogs + singleEntry
                     )
-                )
+                } else {
+                    tempLogs.add(singleEntry)
+                    lastEntryDay = dayKey(date)
+                }
+            } else {
+                tempLogs.add(singleEntry)
             }
         }
         callLogs.addAll(tempLogs)
@@ -260,8 +320,13 @@ class CallLogRepository(
     override suspend fun deleteCallLogsByIds(ids: List<Long>) = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext
         try {
-            val selection = "${CallLog.Calls._ID} IN (${ids.joinToString(",")})"
-            contentResolver.delete(CallLog.Calls.CONTENT_URI, selection, null)
+            // Build a parameterized IN clause to avoid string concatenation / injection risk.
+            // ContentResolver doesn't support bind args for IN directly, so we use
+            // placeholders and pass the IDs as String selection args.
+            val placeholders = ids.joinToString(",") { "?" }
+            val selection = "${CallLog.Calls._ID} IN ($placeholders)"
+            val selectionArgs = ids.map { it.toString() }.toTypedArray()
+            contentResolver.delete(CallLog.Calls.CONTENT_URI, selection, selectionArgs)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -274,5 +339,12 @@ class CallLogRepository(
             e.printStackTrace()
         }
         Unit
+    }
+
+    override suspend fun invalidateContactCache() {
+        contactMapMutex.withLock {
+            cachedContactMap = null
+            lastContactMapUpdate = 0L
+        }
     }
 }

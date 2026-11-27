@@ -4,9 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import dev.goodwy.rphone.view.theme.TabTransitionStyle
-import android.content.Context
 import android.content.Intent
-import android.telecom.TelecomManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -50,7 +48,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import android.os.Build
-import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.rounded.Call
@@ -71,7 +69,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +82,8 @@ import dev.goodwy.rphone.controller.ContactsViewModel
 import dev.goodwy.rphone.modal.data.CallLogEntry
 import dev.goodwy.rphone.modal.data.Contact
 import com.ramcosta.composedestinations.generated.destinations.CallLogFullScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.DialPadScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.DialPadScreenDestination.invoke
 import com.ramcosta.composedestinations.generated.destinations.SettingsScreenDestination
 import dev.goodwy.rphone.controller.CallNotificationManager
 import dev.goodwy.rphone.controller.util.BlockedNumbersManager
@@ -105,9 +104,9 @@ import kotlin.time.Duration.Companion.milliseconds
 fun RecentScreen(navController: NavController, navigator: DestinationsNavigator) {
     val context = LocalContext.current
     val permState = rememberPermissionState(Manifest.permission.READ_CALL_LOG)
-    val isGranted = permState.status == PermissionStatus.Granted
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+
     val showButton by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 2
@@ -119,6 +118,15 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
             if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
                 listState.animateScrollToItem(0)
             }
+        }
+    }
+
+    val isGranted = permState.status == PermissionStatus.Granted
+    var hasRequestedOnGrant by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isGranted) {
+        if (isGranted && !hasRequestedOnGrant) {
+            hasRequestedOnGrant = true
+            viewModel.refreshOnResume()
         }
     }
 
@@ -137,9 +145,6 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    var isDraggingFavorite by remember { mutableStateOf(false) }
-    val currentIsDraggingFavorite by rememberUpdatedState(isDraggingFavorite)
-
     var selectedEntries by remember { mutableStateOf(setOf<CallLogEntry>()) }
 
     BackHandler(enabled = selectedEntries.isNotEmpty()) {
@@ -154,13 +159,12 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                 // and when it is restored from another screen
                 fabVisible = true
                 notificationManager.clearAllMissedCallNotifications(context)
+
+//                if (isGranted) viewModel.refreshOnResume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     if (showDialpad) {
@@ -332,9 +336,14 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     items(CallLogFilter.entries) { filter ->
-                                        RillFilterChip(stringResource(filter.stringRes), selectedFilter == filter, { _ ->
-                                            viewModel.setFilter(filter)
-                                        })
+                                        RillFilterChip(
+                                            label = stringResource(filter.stringRes),
+                                            selected = selectedFilter == filter,
+                                            onClick = { _ ->
+                                                doHapticIfNeed(context, prefs)
+                                                viewModel.setFilter(filter)
+                                            }
+                                        )
                                     }
                                 }
                                 if (searchEnabled && !settingsEnabled) {
@@ -346,23 +355,7 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                                             .padding(horizontal = 16.dp)
                                             .combinedClickable(
                                                 onClick = {
-                                                    if (prefs.getBoolean(
-                                                            PreferenceManager.KEY_APP_HAPTICS,
-                                                            true
-                                                        )
-                                                    ) {
-                                                        performAppHaptic(
-                                                            context,
-                                                            prefs.getString(
-                                                                PreferenceManager.KEY_APP_HAPTICS_STRENGTH,
-                                                                "light"
-                                                            ) ?: "light",
-                                                            prefs.getFloat(
-                                                                PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY,
-                                                                0.5f
-                                                            )
-                                                        )
-                                                    }
+                                                    doHapticIfNeed(context, prefs)
                                                     navigator.navigate(SettingsScreenDestination)
                                                 },
                                                 interactionSource = null,
@@ -412,12 +405,9 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                                     numbersList = selectedEntries.map {it.number}.distinct().toTypedArray()
                                 ))
                             },
-                            onDeselect = {
-                                selectedEntries = emptySet()
-                            },
-                            onSelectAll = {
-                                selectedEntries = filteredLogs.toSet()
-                            },
+                            onDeselect = { selectedEntries = emptySet() },
+                            onSelectAll = { selectedEntries = filteredLogs.toSet() },
+                            doHaptic = { doHapticIfNeed(context, prefs) },
                             isAllSelected = selectedEntries == filteredLogs.toSet()
                         )
                     }
@@ -489,7 +479,10 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                         )
                     ) {
                         FloatingActionButton(
-                            onClick = { showDialpad = true },
+                            onClick = {
+                                doHapticIfNeed(context, prefs)
+                                showDialpad = true
+                            },
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.0f),
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             shape = fabShape,
@@ -498,7 +491,10 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                     }
                 } else {
                     FloatingActionButton(
-                        onClick = { showDialpad = true },
+                        onClick = {
+                            doHapticIfNeed(context, prefs)
+                            showDialpad = true
+                        },
                         containerColor = if (useBlur)
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                         else
@@ -531,8 +527,6 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                         selectedEntries + entry
                     }
                 },
-                isDraggingFavorite = currentIsDraggingFavorite,
-                onDraggingFavoriteChange = { isDraggingFavorite = it },
             )
 
             val endPadding = if (!dialpadEnabled) 86.dp else 32.dp
@@ -551,6 +545,7 @@ fun RecentScreen(navController: NavController, navigator: DestinationsNavigator)
                     ),
                 visible = showButton,
                 onClick = {
+                    doHapticIfNeed(context, prefs)
                     scope.launch {
                         listState.animateScrollToItem(0)
                     }
@@ -570,8 +565,6 @@ fun CallLogFullContent(
     listState: LazyListState,
     selectedEntries: Set<CallLogEntry>,
     onToggleSelection: (CallLogEntry) -> Unit,
-    isDraggingFavorite: Boolean = false,
-    onDraggingFavoriteChange: (Boolean) -> Unit = {},
 ) {
     val prefs = koinInject<PreferenceManager>()
     val favouritesEnabled = prefs.getBoolean(PreferenceManager.KEY_TAB_SHOW_FAVORITES, false)
@@ -584,8 +577,6 @@ fun CallLogFullContent(
 
     val videoLauncher = rememberVideoLauncher()
 
-    var pullToRefreshActive by remember { mutableStateOf(false) }
-
     if (isGranted) {
         val viewModel: CallLogViewModel = koinActivityViewModel()
         val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -593,7 +584,6 @@ fun CallLogFullContent(
         val filteredLogs by viewModel.filteredLogs.collectAsStateWithLifecycle()
         val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
         val context = LocalContext.current
-        val telecomManager = remember { context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager }
 
         val contactsVM: ContactsViewModel = koinActivityViewModel()
         val settingsState by prefs.settingsChanged.collectAsStateWithLifecycle()
@@ -626,6 +616,7 @@ fun CallLogFullContent(
         var showSimPicker by remember { mutableStateOf(false) }
         var pendingNumber by remember { mutableStateOf<String?>(null) }
         val simPref = remember(settingsState) { prefs.getInt(PreferenceManager.KEY_DEFAULT_SIM, prefs.getDefaultSimIndexDefault()) }
+        val includeDayOfWeek = remember(settingsState) { prefs.getBoolean(PreferenceManager.KEY_INCLUDE_DAY_OF_WEEK, true) }
         var swipeEnabled by remember(settingsState) { mutableStateOf(prefs.isSwipeActionsEnabled()) }
         var swipeRightAction by remember(settingsState) { mutableStateOf(SwipeActionType.fromId(prefs.getSwipeRightAction())) }
         var swipeLeftAction by remember(settingsState) { mutableStateOf(SwipeActionType.fromId(prefs.getSwipeLeftAction())) }
@@ -634,7 +625,7 @@ fun CallLogFullContent(
         // Track previous filter index for slide direction
         val filterEntries = CallLogFilter.entries
 //        var previousFilterIndex by remember { mutableIntStateOf(filterEntries.indexOf(selectedFilter)) }
-        val groupedLogs = remember(filteredLogs) { filteredLogs.groupBy { context.formatDateHeader(it.date) } }
+        val groupedLogs = remember(filteredLogs) { filteredLogs.groupBy { context.formatDateHeader(it.date, includeDayOfWeek) } }
 
         if (showSimPicker && pendingNumber != null) {
             SimPickerDialog(
@@ -672,26 +663,38 @@ fun CallLogFullContent(
         }
 
         val pullToRefreshState = rememberPullToRefreshState()
-        val isDataLoading = (logs.isEmpty() && isLoading) || (!favouritesEnabled && isLoadingContacts && allContacts.isEmpty())
+        var pullToRefreshActive by remember { mutableStateOf(false) }
+        LaunchedEffect(isLoading) {
+            if (!isLoading && pullToRefreshActive) {
+                pullToRefreshActive = false
+            }
+        }
+        var hasLoadedOnce by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(logs, isLoading, isLoadingContacts) {
+            if (!isLoading && !isLoadingContacts) hasLoadedOnce = true
+        }
+
+        val isInitialLoading = !hasLoadedOnce && logs.isEmpty() && (isLoading || isLoadingContacts)
+        val showEmptyPlaceholder = hasLoadedOnce && logs.isEmpty() && !isLoading && !isLoadingContacts
+        val isRefreshing = pullToRefreshActive && isLoading
 
         PullToRefreshBox(
-            isRefreshing = isDataLoading && pullToRefreshActive,
+            isRefreshing = isRefreshing,
             onRefresh = {
                 pullToRefreshActive = true
                 viewModel.refreshLogs()
                 contactsVM.fetchContacts()
-                pullToRefreshActive = false
             },
             modifier = Modifier.fillMaxSize(),
             state = pullToRefreshState,
             indicator = {
                 RillPullToRefreshIndicator(
                     state = pullToRefreshState,
-                    isRefreshing = isDataLoading && pullToRefreshActive
+                    isRefreshing = isRefreshing
                 )
             }
         ) {
-            if (isDataLoading) {
+            if (isInitialLoading) {
                 // Only show a spinner on the very first launch when no disk cache exists.
                 // On subsequent opens the disk cache fills instantly so this won't be seen.
                 var showSpinner by remember { mutableStateOf(false) }
@@ -708,18 +711,21 @@ fun CallLogFullContent(
                         )
                     }
                 }
-            } else if (logs.isEmpty()) {
-                PlaceholderView(
-                    icon = Icons.Rounded.Call,
-                    title = stringResource(R.string.no_calls_found),
-                )
+            } else if (showEmptyPlaceholder) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PlaceholderView(
+                        icon = Icons.Rounded.Call,
+                        title = stringResource(R.string.no_calls_found),
+                    )
+
+                }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // ── Animated content: slides left/right on filter change ──────
                     // On the very first data load (startup) we use a slow fade-in so the
                     // list appears gracefully instead of jumping. Once the user starts
                     // changing filters the normal slide transition takes over.
-                    var hasLoadedOnce by remember { mutableStateOf(false) }
+                    var hasAnimatedOnce by remember { mutableStateOf(false) }
                     // IMPORTANT: Scroll the list OUTSIDE AnimatedContent.
                     // This prevents the exit animation from conflicting with the scrolling.
                     var lastFilter by rememberSaveable { mutableStateOf(selectedFilter) }
@@ -735,7 +741,7 @@ fun CallLogFullContent(
                     AnimatedContent(
                         targetState = selectedFilter,
                         transitionSpec = {
-                            if (!hasLoadedOnce) {
+                            if (!hasAnimatedOnce) {
                                 // Startup: slow gentle fade, no slide
                                 fadeIn(
                                     animationSpec = tween(
@@ -770,12 +776,14 @@ fun CallLogFullContent(
                         modifier = Modifier.fillMaxSize(),
                         label = "filterSlide"
                     ) { currentFilter ->
-                        SideEffect { hasLoadedOnce = true }
+                        SideEffect { hasAnimatedOnce = true }
                         ScrollHapticsEffect(listState = listState)
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 8.dp, bottom = 168.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = 8.dp),
+                            contentPadding = PaddingValues(bottom = 168.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             if (!favouritesEnabled && favorites.isNotEmpty() && selectedFilter == CallLogFilter.All) {
@@ -793,6 +801,7 @@ fun CallLogFullContent(
                                                 .clip(RoundedCornerShape(20.dp))
                                                 .combinedClickable(
                                                     onClick = {
+                                                        doHapticIfNeed(context, prefs)
                                                         val newCollapsed = !isFavoritesCollapsed
                                                         isFavoritesCollapsed = newCollapsed
                                                         prefs.setBoolean(
@@ -837,6 +846,7 @@ fun CallLogFullContent(
                                                     .clip(RoundedCornerShape(20.dp))
                                                     .combinedClickable(
                                                         onClick = {
+                                                            doHapticIfNeed(context, prefs)
                                                             navController.navigate(
                                                                 ContactScreenDestination.route
                                                             ) {
@@ -874,6 +884,7 @@ fun CallLogFullContent(
                                                 .clip(RoundedCornerShape(20.dp))
                                                 .combinedClickable(
                                                     onClick = {
+                                                        doHapticIfNeed(context, prefs)
                                                         isEditingFavorites = !isEditingFavorites
 
                                                         if (isFavoritesCollapsed) {
@@ -914,7 +925,7 @@ fun CallLogFullContent(
                                             animationSpec = tween(300, easing = FastOutSlowInEasing)
                                         ) + fadeOut()
                                     ) {
-                                        IPhoneFavoritesRow(
+                                        FavoritesRow(
                                             favorites = favorites,
                                             isEditing = isEditingFavorites,
                                             onUnfavorite = { contact ->
@@ -924,7 +935,7 @@ fun CallLogFullContent(
                                                 prefs.setFavoritesOrder(newOrder)
                                             },
                                             onClick = { contact ->
-//                                        callLauncher.dial(contact.phoneNumbers.firstOrNull() ?: "", contact)
+                                                doHapticIfNeed(context, prefs)
                                                 val phoneNumber = getPhoneNumber(contact)
                                                 if (phoneNumber != null) {
                                                     placeCallWithSimPreference(
@@ -943,8 +954,6 @@ fun CallLogFullContent(
                                                     )
                                                 }
                                             },
-                                            isDragging = isDraggingFavorite,
-                                            onDraggingChange = onDraggingFavoriteChange,
                                             displayOrder = displayOrder
                                         )
                                     }
@@ -960,9 +969,15 @@ fun CallLogFullContent(
                             // WITHOUT restarting the slide animation!
                             groupedLogs.forEach { (header, logsInGroup) ->
                                 // Section header as its own item
-                                item(key = "header_$header", contentType = "sectionHeader") {
+                                stickyHeader(key = "header_$header", contentType = "sectionHeader") {
                                     RillScrollAnimatedItem {
-                                        RillSectionHeader(title = header)
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(MaterialTheme.colorScheme.surface)
+                                        ) {
+                                            RillSectionHeader(title = header)
+                                        }
                                     }
                                 }
                                 // Individual items per log entry with per-item rounded corners
@@ -1020,8 +1035,7 @@ fun CallLogFullContent(
                                                                 } else {
                                                                     navigator.navigate(
                                                                         ContactDetailsScreenDestination(
-                                                                            contactId = log.contactId
-                                                                                ?: "null",
+                                                                            contactId = log.contactId ?: "null",
                                                                             phoneNumber = log.number,
                                                                             initialName = if (log.number != log.name) log.name else null
                                                                         )
@@ -1032,14 +1046,21 @@ fun CallLogFullContent(
                                                                 onToggleSelection(log)
                                                             },
                                                             onAvatarClick = { log ->
-                                                                if (log.contactId != null) {
+                                                                if (selectionMode) {
+                                                                    onToggleSelection(log)
+                                                                } else {
                                                                     navigator.navigate(
                                                                         ContactDetailsScreenDestination(
-                                                                            contactId = log.contactId,
-                                                                            phoneNumber = log.number
+                                                                            contactId = log.contactId ?: "null",
+                                                                            phoneNumber = log.number,
+                                                                            initialName = if (log.number != log.name) log.name else null
                                                                         )
                                                                     )
-                                                                } else {
+                                                                }
+                                                            },
+                                                            onAddClick = { log ->
+                                                                if (log.contactId == null) {
+                                                                    doHapticIfNeed(context, prefs)
                                                                     navigator.navigate(
                                                                         ContactEditScreenDestination(
                                                                             initialPhone = log.number,
@@ -1052,20 +1073,25 @@ fun CallLogFullContent(
                                                                 if (selectionMode) {
                                                                     onToggleSelection(log)
                                                                 } else {
-                                                                    placeCallWithSimPreference(
-                                                                        context,
-                                                                        log.number,
-                                                                        simPref
-                                                                    ) {
+                                                                    placeCallWithSimPreference(context, log.number, simPref) {
                                                                         pendingNumber = log.number
                                                                         showSimPicker = true
                                                                     }
                                                                 }
                                                             },
                                                             onDelete = {
+                                                                doHapticIfNeed(context, prefs)
                                                                 pendingDeleteIds = lg.ids
                                                             },
+                                                            onEdit = {
+                                                                doHapticIfNeed(context, prefs)
+                                                                val phoneNumber = lg.number
+                                                                navigator.navigate(
+                                                                    DialPadScreenDestination(initialNumber = phoneNumber)
+                                                                )
+                                                            },
                                                             onShowHistory = {
+                                                                doHapticIfNeed(context, prefs)
                                                                 val contactId = lg.contactId
                                                                 val phoneNumber = lg.number
                                                                 navigator.navigate(
@@ -1075,6 +1101,7 @@ fun CallLogFullContent(
                                                                     )
                                                                 )
                                                             },
+                                                            doHaptic = { doHapticIfNeed(context, prefs) },
                                                             showSimLabel = showSimLabel,
                                                         )
                                                     }
@@ -1101,6 +1128,7 @@ fun CallLogFullContent(
                 iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorRed,
                 confirmButton = {
                     TextButton(onClick = {
+                        doHapticIfNeed(context, prefs)
                         viewModel.deleteCallLogsByIds(pendingDeleteIds)
                         pendingDeleteIds = emptyList()
                     }) {
@@ -1108,7 +1136,10 @@ fun CallLogFullContent(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { pendingDeleteIds = emptyList() }) {
+                    TextButton(onClick = {
+                        doHapticIfNeed(context, prefs)
+                        pendingDeleteIds = emptyList() }
+                    ) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -1131,27 +1162,3 @@ fun CallLogFullContent(
         )
     }
 }
-
-//@Composable
-//private fun AnimatedStatCard(
-//    delayMs: Long,
-//    label: String,
-//    value: String,
-//    icon: ImageVector,
-//    iconTint: Color,
-//    modifier: Modifier = Modifier,
-//    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-//    onClick: () -> Unit = {}
-//) {
-//    var visible by remember { mutableStateOf(false) }
-//    LaunchedEffect(Unit) { delay(delayMs); visible = true }
-//    val cardAlpha by animateFloatAsState(if (visible) 1f else 0f, tween(350), label = "statAlpha")
-//    val cardOffset by animateDpAsState(if (visible) 0.dp else 16.dp, spring(stiffness = Spring.StiffnessMediumLow), label = "statOffset")
-//    Box(modifier = Modifier
-//        .alpha(cardAlpha)
-//        .offset(y = cardOffset)) {
-//        Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = containerColor, modifier = modifier) {
-//            RillStatCard(label = label, value = value, icon = icon, iconTint = iconTint, containerColor = Color.Transparent, modifier = Modifier.fillMaxWidth())
-//        }
-//    }
-//}

@@ -47,6 +47,11 @@
     <string name="add">צולייגן</string>
     <string name="use_number">נוץ נומער: %s</string>
     <string name="scroll_to_top">גליט צום שפּיץ</string>
+    <string name="details">פּרטים</string>
+    <string name="saved">געהיט</string>
+    <string name="save_failed">האָט נישט געקענט היטן</string>
+    <string name="warning">וואָרענונג</string>
+    <string name="edit_number_before_call">רעדאַקטיר נומער איידער רופן</string>
 
     <!-- Search -->
     <string name="search">זוכן</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">בײַשטײַערער</string>
     <string name="development_team">אַנטוויקלונג מאַנשאַפֿט</string>
-    <string name="apps_that_inspired_us">אַפּס וואָס האָבן אונדז אָנגעריגט</string>
+    <string name="origin_and_credits">אָנהייב &amp; דאַנקען</string>
 
     <!-- Settings -->
     <string name="settings">איינשטעלונגען</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">ווערטיקאַל גליט</string>
     <string name="dialpad_animations">ווייל אַנימאַציעס</string>
     <string name="dialpad_animations_subtitle">ווײַזן אַנימאַציעס בײַ אַרײַנטיפּן ציפֿערן</string>
+    <string name="hide_dialpad_letters">באַהאַלטן אותיות אויף דעם ווייל לוח</string>
     <string name="hide_voice_search">באַהאַלטן שטים זוכן</string>
     <string name="hide_voice_search_subtitle">באַהאַלטן דעם שטים זוכן קנעפּל</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">אויטאָמאַטיש אומשטעלן צו הויך-רעדער ווען טעלעפֿון איז ווײַט פֿון אויער, און צוריק צו אויער-רעדער ווען נאָענט</string>
     <string name="fullscreen_calls">פֿול-סקרין רופן</string>
     <string name="fullscreen_calls_subtitle">איינקומענדיקע רופן ווערן שטענדיק געוויזן אין פֿול-סקרין מאָדע</string>
+    <string name="fullscreen_calls_off_subtitle">איינקומענדיקע רופן ווערן געוויזן ווי אַ נאָטיפיקאַציע ווען מעגלעך</string>
+    <string name="open_call_screen_from_notification">עפֿענען רוף פאַרשטעל נאָך ענטפֿערן</string>
+    <string name="open_call_screen_from_notification_subtitle">ווײַזן דעם רוף פאַרשטעל ווען דו ענטפֿערסט פֿון אַ נאָטיפיקאַציע. שטעל אָפּ צו בלײַבן אין דער איצטיקער אַפּ</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">גיך ווייל</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">נישט צוגעטיילט</string>
     <string name="settings_speed_dial_no_number">קיין נומער</string>
     <string name="settings_speed_dial_open">עפֿענען גיך ווייל איינשטעלונגען?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">גרענעץ פֿאַר לעצטע רופן</string>
+    <string name="settings_call_log_limit_supporting">באַגרענעץ די צאָל לעצטע רוף לאָג אײַנטראָגן וואָס ווערן אַראָפּגעלאָדן צו פֿאַרבעסערן לאָדן גיכקייט און פּערפֿאָרמאַנס</string>
+    <string name="settings_call_log_limit_100">100 רופן</string>
+    <string name="settings_call_log_limit_250">250 רופן</string>
+    <string name="settings_call_log_limit_500">500 רופן</string>
+    <string name="settings_call_log_limit_1000">1,000 רופן</string>
+    <string name="settings_call_log_limit_unlimited">אומבאַגרענעצט</string>
+    <string name="settings_include_day_of_week">ווײַזן טאָג פֿון וואָך אין דאַטע קעפּלעך</string>
+    <string name="settings_include_day_of_week_supporting">צולייגט דעם טאָג פֿון וואָך צו די דאַטע קעפּלעך אין דײַנע לעצטע רופן</string>
 
     <string name="quick_response">גיך ענטפֿער</string>
     <string name="quick_responses">גיך ענטפֿערס</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">סטאנדאַרד רוף הינטערגרונט</string>
     <string name="settings_call_default_background_set">אַ פּערזענלעך בילד ווערט געוויזן אויף יעדן רוף</string>
     <string name="settings_call_default_background_none">נישט איינגעשטעלט — רופן ניצן די אַפּ טעמע</string>
-    <string name="settings_interface_hide_avatar_with_bg">באַהאַלטן פּראָפֿיל בילד ווען אַ הינטערגרונט איז פֿאַראַן</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">באַהאַלטן דעם רופֿער אַוואַטאַר אויף דעם רוף פאַרשטעל ווען אַ רוף הינטערגרונט איז אַקטיוו</string>
+    <string name="settings_interface_hide_avatar_with_bg">באַהאַלטן פּראָפֿיל בילד מיט סטאנדאַרד הינטערגרונט</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">פּערזענלעכע רוף הינטערגרונטן באַהאַלטן שטענדיק דעם רופֿער אַוואַטאַר. די איינשטעלונג גילט נאָר פֿאַר דעם סטאנדאַרד הינטערגרונט</string>
+    <string name="calling_card_customize_title">פּערזענליכען</string>
+    <string name="calling_card_next">ווײַטער</string>
+    <string name="calling_card_no_photo">קיין פֿאָטאָ נישט אויסגעוויילט</string>
+    <string name="calling_card_photo_preview">אויסגעוויילטע פֿאָטאָ פֿאַר דעם רוף פאַרשטעל</string>
+    <string name="calling_card_action_camera">קאַמעראַ</string>
+    <string name="calling_card_action_gallery">גאַלעריע</string>
+    <string name="calling_card_action_google_photos">Google פֿאָטאָס</string>
+    <string name="calling_card_action_remove">אַראָפּנעמען</string>
+    <string name="calling_card_camera_unavailable">קיין קאַמעראַ אַפּ איז נישט פֿאַראַן אויף דעם גערעט.</string>
+    <string name="calling_card_camera_failed">האָט נישט געקענט היטן די פֿאָטאָ. פּרוביר נאָכאַמאָל.</string>
+    <string name="calling_card_image_unreadable">האָט נישט געקענט עפֿענען דאָס בילד. קלויב אַן אַנדער.</string>
+    <string name="calling_card_google_photos_not_installed">Google פֿאָטאָס איז נישט אינסטאַלירט.</string>
+    <string name="calling_card_google_photos_use_gallery">נוץ גאַלעריע</string>
+    <string name="calling_card_color_default">טעמע</string>
+    <string name="calling_card_style_customized">פּערזענלעכער שריפֿט און טעקסט פֿאַרב</string>
+    <string name="calling_card_font_system">סטאנדאַרד</string>
+    <string name="calling_card_overrides_title">רוף הינטערגרונטן &amp; סטילן</string>
+    <string name="calling_card_overrides_subtitle">פֿאַרוואַלטן הינטערגרונטן און סטילן פֿאַר קאָנטאַקטן און נומערן</string>
+    <string name="calling_card_overrides_numbers">נומערן</string>
+    <string name="calling_card_overrides_empty">נאָך נישט קיין פּערזענלעכע הינטערגרונטן אָדער סטילן</string>
+    <string name="calling_card_override_badge_background">הינטערגרונט</string>
+    <string name="calling_card_override_badge_style">סטיל</string>
+    <string name="calling_card_override_deleted">פּערזענליכקייט אַראָפּגענומען</string>
+    <string name="calling_card_override_saved">פּערזענליכקייט געהיט</string>
+    <string name="calling_card_override_save_failed">האָט נישט געקענט היטן דעם הינטערגרונט</string>
+    <string name="calling_card_override_unknown_contact">קאָנטאַקט #%1$s</string>
+    <string name="calling_card_sync_warning_message">דער אויסזען פֿון רוף פאַרשטעל ווערט נאָר געהיט אין דער אַפּ. עס ווערט נישט סינגכראַניזירט מיט Google קאָנטאַקטן אָדער אַנדערע אַדרעס ביכער, ווײַל זיי האָבן נישט קיין פֿעלד דערפֿאַר. ענדערונגען דאָ באַטרעפֿן נאָר רופן אין דער אַפּ. צו באַוועגן די איינשטעלונגען און הינטערגרונט בילדער צו אַן אַנדער גערעט, נוץ באַקאַפּ און צוריקשטעלן.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">צולייגן צו היים פאַרשטעל</string>
@@ -624,6 +671,9 @@
     <string name="contacts_permission">קאָנטאַקט דערלויבעניש פֿאַרלאַנגט</string>
     <string name="contacts_permission_description">צו ווײַזן דײַנע קאָנטאַקטן, דערלויב קאָנטאַקט דערלויבעניש.</string>
     <string name="search_contacts_permission_description">צו זוכן דײַנע קאָנטאַקטן און ידענטיפֿיצירן איינקומענדיקע רופן, דערלויב קאָנטאַקט דערלויבעניש.</string>
+    <string name="save_local_blocked_by_system">מען קען נישט היטן אַ לאָקאַלן קאָנטאַקט: דער סיסטעם סטאנדאַרד קאָנטע פֿאַר נייע קאָנטאַקטן איז איינגעשטעלט אויף אַ וואָלקן קאָנטע. ענדער דאָס אין די סיסטעם איינשטעלונגען אָדער קלויב אַן אַנדער קאָנטע.</string>
+    <string name="fsi_banner_title">פֿול-סקרין רופן זענען באַגרענעצט</string>
+    <string name="fsi_banner_message">איינקומענדיקע רופן וועלן מעגלעך נישט ריכטיק ווערן געוויזן אויף דעם פֿאַרשליסונג פאַרשטעל. דערלויב פֿול-סקרין נאָטיפיקאַציעס אַזוי רופן זאָלן ריכטיק דערשייַנען ווען דער פאַרשטעל איז פֿאַרשליסן.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">סטאנדאַרד טעלעפֿאָן נומער גערייניקט</string>
@@ -707,17 +757,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">באַקאַפּ און צוריקשטעלן</string>
-    <string name="restoring_backup">שטעלט צוריק באַקאַפּ…</string>
-    <string name="backup_created">באַקאַפּ געשאַפֿן</string>
-    <string name="backup_created_description">באַקאַפּ געהיט אין: %s</string>
-    <string name="restore_complete">צוריקשטעלונג פֿאַרענדיקט</string>
-    <string name="restore_complete_description">דײַנע דאַטן זענען צוריקגעשטעלט געוואָרן. ביטע אָנהייב די אַפּ פֿון ניי.</string>
-    <string name="operation_failed">אָפּעראַציע דורכגעפֿאַלן</string>
+    <string name="backup_and_restore_supporting">היט אַפּ איינשטעלונגען, רוף הינטערגרונטן, קאָנטאַקטן און רוף לאָגס אין אַ טעקע</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">שאַף באַקאַפּ</string>
-    <string name="create_backup_subtitle">היט אַפּ קאָנפֿיגוראַציע און רוף הערות</string>
-    <string name="failed_to_create_backup">האָט נישט געקענט שאַפֿן באַקאַפּ</string>
     <string name="restore_backup">שטעל צוריק באַקאַפּ</string>
-    <string name="restore_backup_subtitle">שטעל צוריק אַפּ קאָנפֿיגוראַציע און רוף הערות</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">קלויב דאַטן צו אַרײַננעמען אין דײַן באַקאַפּ טעקע</string>
+    <string name="backup_settings_supporting">אַפּ פּרעפֿערענצן, אַרײַנגערעכנט פּערזענלעכע שריפֿטן (דער אויסזען פֿון רוף פאַרשטעל ווערט באַקאַפּירט באַזונדער)</string>
+    <string name="backup_contacts_supporting">גערעט און לאָקאַלע קאָנטאַקט ליסטע</string>
+    <string name="backup_private_contacts_supporting">פּריוואַטע קאָנטאַקטן געהיט נאָר אין דער אַפּ (נישט אין סיסטעם אַדרעס בוך)</string>
+    <string name="backup_call_backgrounds_title">אויסזען פֿון רוף פאַרשטעל</string>
+    <string name="backup_call_backgrounds_supporting">קאָנטאַקט הינטערגרונטן און סטילן (שריפֿט, פֿאַרב, בלער), דער סטאנדאַרד אויסזען פֿון רוף פאַרשטעל, און אַלע הינטערגרונט בילד טעקעס</string>
+    <string name="backup_call_logs_supporting">גערעט רוף היסטאָריע און לאָגס</string>
+    <string name="backup_call_notes_supporting">קאָנטאַקט הערות און אַלגעמיינע פֿרײַשטענדיקע הערות</string>
+    <string name="backup_share_button">טייל באַקאַפּ</string>
+    <string name="backup_save_button">היט באַקאַפּ</string>
+    <string name="backup_auto_backup_title">אויטאָ באַקאַפּ</string>
+    <string name="backup_auto_backup_enabled">אַקטיוו · אויטאָ באַקאַפּס פּלאַנירט</string>
+    <string name="backup_auto_backup_disabled">אָפּגעשטעלט · קאָנפֿיגוריר אויטאָ באַקאַפּס</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">אויטאָ באַקאַפּ איינשטעלונגען</string>
+    <string name="auto_backup_enabled_supporting">אויטאָ באַקאַפּ איז אָן</string>
+    <string name="auto_backup_disabled_supporting">אַקטיוויזיר צו שאַפֿן אויטאָ באַקאַפּס פֿון דײַנע דאַטן</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">באַקאַפּ טעקע</string>
+    <string name="auto_backup_folder_none">קיין טעקע נישט אויסגעוויילט</string>
+    <string name="auto_backup_folder_none_hint">קיין טעקע נישט אויסגעוויילט • קלאַפּ צו קלויבן אַ באַקאַפּ טעקע</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">וואָס צו באַקאַפּירן</string>
+    <string name="auto_backup_what_summary_none">גאָרנישט אויסגעוויילט</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">באַקאַפּ יעדע:</string>
+    <string name="auto_backup_interval_value_label">ווערט</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">מינוט</item>
+        <item quantity="other">מינוט</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">שעה</item>
+        <item quantity="other">שעה\'ן</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">טאָג</item>
+        <item quantity="other">טעג</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">אויטאָ אויסמעקן באַקאַפּס</string>
+    <string name="auto_backup_delete_by_time_title">אויטאָ אויסמעקן באַקאַפּס לויט עלטער</string>
+    <string name="auto_backup_delete_by_time_supporting">אויסמעקן באַקאַפּס עלטער ווי:</string>
+    <string name="auto_backup_delete_amount_label">קוואַנטיטעט</string>
+    <string name="auto_backup_delete_by_count_title">אויטאָ אויסמעקן באַקאַפּס לויט צאָל</string>
+    <string name="auto_backup_delete_by_count_supporting">מאַקסימום צאָל באַקאַפּס צו האַלטן:</string>
+    <string name="auto_backup_delete_count_label">צאָל</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">קלויב אַ .rphone באַקאַפּ טעקע פֿון דײַן אויפֿבאַהיטונג</string>
+    <string name="restore_no_file_selected">קיין באַקאַפּ טעקע נישט אויסגעוויילט</string>
+    <string name="restore_tap_to_choose">קלאַפּ צו קלויבן אַ באַקאַפּ טעקע צו צוריקשטעלן</string>
+    <string name="restore_tap_to_choose_another">קלאַפּ צו קלויבן אַן אַנדער באַקאַפּ טעקע צו צוריקשטעלן</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">קלויב עלעמענטן צו צוריקשטעלן פֿון דער טעקע</string>
+    <string name="restore_not_in_backup">נישט פֿאַראַן אין דעם באַקאַפּ</string>
+    <string name="restore_selected_button">שטעל צוריק אויסגעוויילטע</string>
+    <string name="restore_backup_version">באַקאַפּ ווערסיע: %1$d</string>
+    <string name="restore_backup_created_at">געשאַפֿן: %1$s</string>
+    <string name="restore_backup_newer_version_warning">דער באַקאַפּ איז געשאַפֿן געוואָרן דורך אַ נייערער אַפּ ווערסיע (באַקאַפּ v%1$d, אַפּ v%2$d). טייל דאַטן וועלן מעגלעך נישט ריכטיק צוריקגעשטעלט ווערן.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">שאַפֿט באַקאַפּ…</string>
+    <string name="backup_creating_message">ביטע וואַרט בשעת דײַן באַקאַפּ אַרכיוו ווערט געשאַפֿן.</string>
+    <string name="backup_restoring_title">שטעלט צוריק באַקאַפּ…</string>
+    <string name="backup_restoring_message">ביטע וואַרט בשעת דײַנע אויסגעוויילטע דאַטן ווערן צוריקגעשטעלט.</string>
+    <string name="backup_success_title">באַקאַפּ געשאַפֿן</string>
+    <string name="backup_success_message">דײַן באַקאַפּ טעקע איז מיט דערפֿאָלג געשאַפֿן געוואָרן:\n%1$s</string>
+    <string name="restore_success_title">צוריקשטעלונג פֿאַרענדיקט</string>
+    <string name="restore_success_message">דײַנע דאַטן און איינשטעלונגען זענען מיט דערפֿאָלג צוריקגעשטעלט געוואָרן. עס ווערט רעקאָמענדירט אָנצוהייבן די אַפּ פֿון ניי צו אַנ�ווענדן אַלע וויזועלע ענדערונגען.</string>
+    <string name="backup_error_title">אָפּעראַציע דורכגעפֿאַלן</string>
+    <string name="backup_error_save">האָט נישט געקענט היטן באַקאַפּ</string>
+    <string name="backup_error_create">האָט נישט געקענט שאַפֿן באַקאַפּ</string>
+    <string name="backup_error_restore">צוריקשטעלונג דורכגעפֿאַלן</string>
+    <string name="backup_error_read_file">האָט נישט געקענט לייענען באַקאַפּ טעקע</string>
+    <string name="backup_error_unknown">אומבאַקאַנטער פֿעלער בשעת צוריקשטעלן</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">קעשענע מאָדע אַקטיוו</string>

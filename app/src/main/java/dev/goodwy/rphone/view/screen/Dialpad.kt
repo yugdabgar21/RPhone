@@ -10,6 +10,7 @@ import android.media.SoundPool
 import android.os.Build
 import android.provider.CallLog
 import android.telecom.TelecomManager
+import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -67,6 +68,7 @@ import dev.goodwy.rphone.liquidglass.effects.lens
 import dev.goodwy.rphone.liquidglass.effects.colorControls
 import dev.goodwy.rphone.liquidglass.highlight.Highlight
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.rounded.People
@@ -105,6 +107,7 @@ import com.ramcosta.composedestinations.generated.destinations.SpeedDialScreenDe
 import dev.goodwy.rphone.controller.UssdRepository
 import dev.goodwy.rphone.controller.util.DialpadT9
 import dev.goodwy.rphone.controller.util.forceLtr
+import dev.goodwy.rphone.controller.util.formatPhoneNumberRaw
 import dev.goodwy.rphone.controller.util.normalizeNumberDigits
 import dev.goodwy.rphone.liquidglass.backdrops.layerBackdrop
 import dev.goodwy.rphone.liquidglass.backdrops.rememberLayerBackdrop
@@ -113,13 +116,15 @@ import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.modal.data.getDisplayContactInfo
 import dev.goodwy.rphone.modal.data.getDisplayName
 import dev.goodwy.rphone.view.components.RillDialog
-import dev.goodwy.rphone.view.components.performAppHaptic
+import dev.goodwy.rphone.view.components.RillSectionHeader
+import dev.goodwy.rphone.view.components.doHapticIfNeed
 import dev.goodwy.rphone.view.components.rememberMessageLauncher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -276,10 +281,20 @@ fun DialPadContent(
         val allContacts by contactsVM.visibleContacts.collectAsStateWithLifecycle()
         val logs by logsViewModel.allCallLogs.collectAsStateWithLifecycle()
         var number by remember { mutableStateOf(initialNumber ?: DialpadDraftHolder.pendingNumber) }
+        val region = remember {
+            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            tm.networkCountryIso?.uppercase()
+                ?: tm.simCountryIso?.uppercase()
+                ?: Locale.getDefault().country.uppercase()
+        }
+        val displayNumber = remember(number, region) {
+            formatPhoneNumberRaw(number, region)
+        }
         // Where new digits get inserted / backspace deletes from. Defaults to the end of the number
         // (normal typing behaviour), but the user can tap anywhere in the number to move it, so they
         // can fill in a missing digit in the middle without having to delete and retype everything.
         var cursorPosition by remember { mutableIntStateOf(number.length) }
+        val displayCursor = rawToDisplayIndex(number, displayNumber, cursorPosition)
 
         // Route every edit through these so the cursor position stays correct and consistent no
         // matter where the edit originates from (dialpad keys, backspace, paste, clipboard banner,
@@ -320,7 +335,10 @@ fun DialPadContent(
                 },
                 text = { Text(response, style = MaterialTheme.typography.bodyMedium) },
                 confirmButton = {
-                    TextButton(onClick = { UssdRepository.clear() }) {
+                    TextButton(onClick = {
+                        doHapticIfNeed(context, prefs)
+                        UssdRepository.clear() }
+                    ) {
                         Text(stringResource(R.string.ok))
                     }
                 },
@@ -330,11 +348,13 @@ fun DialPadContent(
 
         val soundPool = remember { buildDtmfSoundPool() }
 
-
         val messageLauncher = rememberMessageLauncher()
 
+        val dialpadHideLetters by remember(settingsState) {
+            mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_DIALPAD_HIDE_LETTERS, false))
+        }
         val t9Enabled = prefs.getBoolean(PreferenceManager.KEY_T9_DIALING, true)
-        val hasSecondaryLang = remember { DialpadT9.getCurrentLanguage() != DialpadT9.LOCALE_EN }
+        val hasSecondaryLang = remember { DialpadT9.getCurrentLanguage() != DialpadT9.LOCALE_EN && !dialpadHideLetters }
         var showSimPicker by remember { mutableStateOf(false) }
         val telecomManager =
             remember { context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager }
@@ -373,9 +393,7 @@ fun DialPadContent(
         var showClipboardBanner by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             val clipText = clipboard.getText()?.text?.filter { it.isDigit() || it == '+' } ?: ""
-            if (clipText.length in 7..15) {
-                showClipboardBanner = true
-            }
+            if (clipText.length in 7..15) showClipboardBanner = true
         }
 
         var showOverflowMenu by remember { mutableStateOf(false) }
@@ -680,6 +698,7 @@ fun DialPadContent(
                 icon = Icons.Default.Dialpad,
                 confirmButton = {
                     TextButton(onClick = {
+                        doHapticIfNeed(context, prefs)
                         navigator?.navigate(SpeedDialScreenDestination)
                         showSpeedDialDialog = false
                     }) {
@@ -690,7 +709,10 @@ fun DialPadContent(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showSpeedDialDialog = false }) {
+                    TextButton(onClick = {
+                        doHapticIfNeed(context, prefs)
+                        showSpeedDialDialog = false }
+                    ) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -742,14 +764,11 @@ fun DialPadContent(
                             Column(
                                 modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.suggested),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
+                                RillSectionHeader(
+                                    stringResource(R.string.suggested),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .padding(horizontal = 20.dp, vertical = 4.dp)
                                 )
                                 Surface(
                                     shape = MaterialTheme.shapes.extraLarge,
@@ -800,7 +819,10 @@ fun DialPadContent(
                                                 photoUri = photoUri,
                                                 phoneNumber = entry.number,
                                                 trailingContent = {
-                                                    IconButton(onClick = { initiateCall(entry.number) }) {
+                                                    IconButton(onClick = {
+                                                        doHapticIfNeed(context, prefs)
+                                                        initiateCall(entry.number) }
+                                                    ) {
                                                         Icon(
                                                             Icons.Outlined.Call,
                                                             contentDescription = stringResource(R.string.call),
@@ -810,6 +832,7 @@ fun DialPadContent(
                                                 },
                                                 onCall = { initiateCall(entry.number) },
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     if (targetContactId != null) {
                                                         navigator?.navigate(
                                                             ContactDetailsScreenDestination(contactId = targetContactId)
@@ -848,14 +871,11 @@ fun DialPadContent(
                                     )
                                     .then(if (!isBottomSheet) Modifier.statusBarsPadding() else Modifier)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.contacts),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
+                                RillSectionHeader(
+                                    stringResource(R.string.contacts),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .padding(horizontal = 20.dp, vertical = 4.dp)
                                 )
                                 Surface(
                                     shape = MaterialTheme.shapes.extraLarge,
@@ -876,13 +896,17 @@ fun DialPadContent(
                                                 phoneNumber = defaultOrFirstPhone,
                                                 trailingContent = {
                                                     if (defaultOrFirstPhone != null) {
-                                                        IconButton(onClick = { initiateCall(defaultOrFirstPhone) }) {
+                                                        IconButton(onClick = {
+                                                            doHapticIfNeed(context, prefs)
+                                                            initiateCall(defaultOrFirstPhone) }
+                                                        ) {
                                                             Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.call), tint = MaterialTheme.colorScheme.primary)
                                                         }
                                                     }
                                                 },
                                                 onCall = { if (defaultOrFirstPhone != null) initiateCall(defaultOrFirstPhone) },
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     navigator?.navigate(
                                                         ContactDetailsScreenDestination(
                                                             contactId = contact.id
@@ -911,14 +935,11 @@ fun DialPadContent(
                                     .navigationBarsPadding()
                                     .then(if (!isBottomSheet && !searchResultsNotEmpty) Modifier.statusBarsPadding() else Modifier)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.recents),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
+                                RillSectionHeader(
+                                    stringResource(R.string.recents),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .padding(horizontal = 20.dp, vertical = 4.dp)
                                 )
                                 Surface(
                                     shape = MaterialTheme.shapes.extraLarge,
@@ -927,31 +948,29 @@ fun DialPadContent(
                                 ) {
                                     Column(
                                         modifier = Modifier
-//                                        .padding(vertical = 8.dp)
                                             .background(if (isBottomSheet) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface),
                                         verticalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
                                         filteredSearchLogsResults.forEach { log ->
-                                            val displayName = if (log.name == log.number) log.number.forceLtr() else log.name?.ifEmpty { log.number } ?: log.number.ifEmpty { "Unknown" }
+                                            val displayName =
+                                                if (log.name == log.number) log.number.forceLtr()
+                                                else log.name?.ifEmpty { log.number } ?: log.number.ifEmpty { "Unknown" }
                                             SingleTile(
                                                 title = displayName,
                                                 subtitle = if (log.name == log.number) null else log.number,
                                                 photoUri = log.photoUri,
                                                 phoneNumber = log.number,
                                                 trailingContent = {
-                                                    IconButton(onClick = { initiateCall(log.number) }) {
+                                                    IconButton(onClick = {
+                                                        doHapticIfNeed(context, prefs)
+                                                        initiateCall(log.number) }
+                                                    ) {
                                                         Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.call), tint = MaterialTheme.colorScheme.primary)
                                                     }
                                                 },
                                                 onCall = { initiateCall(log.number) },
                                                 onClick = {
-                                                    if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                                                        performAppHaptic(
-                                                            context,
-                                                            prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                                                            prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                                                        )
-                                                    }
+                                                    doHapticIfNeed(context, prefs)
                                                     navigator?.navigate(ContactDetailsScreenDestination(phoneNumber = log.number))
                                                 },
                                                 showCreateContact = log.contactId == null,
@@ -1007,10 +1026,12 @@ fun DialPadContent(
                                 // Start with 30sp. The more characters there are, the more the font size decreases.
                                 val dynamicFontSize = (30f - (numberLength * 0.45f)).coerceIn(10f, 30f).toInt()
                                 DialpadNumberDisplay(
-                                    number = number,
+                                    number = displayNumber,
                                     fontSize = dynamicFontSize,
-                                    cursorPosition = cursorPosition,
-                                    onCursorPositionChange = { cursorPosition = it },
+                                    cursorPosition = displayCursor,
+                                    onCursorPositionChange = { displayIdx ->
+                                        cursorPosition = displayToRawIndex(displayNumber, displayIdx)
+                                    },
                                     onLongPress = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showOverflowMenu = true
@@ -1046,8 +1067,8 @@ fun DialPadContent(
                                     row.forEach { key ->
                                         DialPadKey(
                                             number = key,
-                                            letters = subKeys[key] ?: "",
-                                            subLetters = getT9SubKey(key),
+                                            letters = if (!dialpadHideLetters) subKeys[key] ?: "" else null,
+                                            subLetters = if (!dialpadHideLetters) getT9SubKey(key) else null,
                                             hasSecondaryLanguage = hasSecondaryLang,
                                             soundPool = soundPool,
                                             context = context,
@@ -1141,7 +1162,7 @@ fun DialPadContent(
                                         },
                                         icon = Icons.AutoMirrored.Outlined.Backspace,
                                         contentDescription = stringResource(R.string.backspace),
-                                        containerColor = Color.Transparent //MaterialTheme.colorScheme.surfaceContainerLow
+                                        containerColor = Color.Transparent
                                     )
                                 }
                             }
@@ -1160,7 +1181,6 @@ fun DialPadContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (!isBottomSheet) Modifier.statusBarsPadding() else Modifier)
-//            .padding(top = 16.dp)
                 ) {
                     val screenHeight = maxHeight
                     val screenWidth = maxWidth
@@ -1169,7 +1189,6 @@ fun DialPadContent(
                     // dialpad card fixed at bottom. Nothing moves when results appear.
                     Box(
                         modifier = Modifier.fillMaxSize(),
-//                verticalArrangement = Arrangement.Top
                         contentAlignment = Alignment.BottomEnd
                     ) {
                         // ── Middle section: results / pills / clipboard (scrollable, fills space) ──
@@ -1214,14 +1233,11 @@ fun DialPadContent(
                                     Column(
                                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.suggested),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold,
+                                        RillSectionHeader(
+                                            stringResource(R.string.suggested),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .padding(horizontal = 20.dp, vertical = 4.dp)
                                         )
                                         Surface(
                                             shape = MaterialTheme.shapes.extraLarge,
@@ -1272,7 +1288,10 @@ fun DialPadContent(
                                                         photoUri = photoUri,
                                                         phoneNumber = entry.number,
                                                         trailingContent = {
-                                                            IconButton(onClick = { initiateCall(entry.number) }) {
+                                                            IconButton(onClick = {
+                                                                doHapticIfNeed(context, prefs)
+                                                                initiateCall(entry.number) }
+                                                            ) {
                                                                 Icon(
                                                                     Icons.Outlined.Call,
                                                                     contentDescription = stringResource(R.string.call),
@@ -1282,6 +1301,7 @@ fun DialPadContent(
                                                         },
                                                         onCall = { initiateCall(entry.number) },
                                                         onClick = {
+                                                            doHapticIfNeed(context, prefs)
                                                             if (targetContactId != null) {
                                                                 navigator?.navigate(
                                                                     ContactDetailsScreenDestination(contactId = targetContactId)
@@ -1352,16 +1372,6 @@ fun DialPadContent(
                                         Surface(
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-//                                                val intent =
-//                                                    Intent(Intent.ACTION_INSERT_OR_EDIT).apply {
-//                                                        type =
-//                                                            ContactsContract.Contacts.CONTENT_ITEM_TYPE
-//                                                        putExtra(
-//                                                            ContactsContract.Intents.Insert.PHONE,
-//                                                            number
-//                                                        )
-//                                                    }
-//                                                context.startActivity(intent)
                                                 navigator?.navigate(
                                                     ContactSelectionScreenDestination(
                                                         title = "Add to Existing Contact",
@@ -1460,22 +1470,13 @@ fun DialPadContent(
                                             )
                                 ) {
                                     Column(
-                                        modifier = Modifier//.padding(horizontal = 16.dp, vertical = 4.dp)
-                                            .padding(
-//                                        start = 16.dp,
-//                                        end = 16.dp,
-                                                top = 4.dp,
-                                                bottom = searchResultsPadding
-                                            )
+                                        modifier = Modifier.padding(top = 4.dp, bottom = searchResultsPadding)
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.contacts),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold,
+                                        RillSectionHeader(
+                                            stringResource(R.string.contacts),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .padding(horizontal = 20.dp, vertical = 4.dp)
                                         )
                                         Surface(
                                             shape = MaterialTheme.shapes.extraLarge,
@@ -1484,7 +1485,6 @@ fun DialPadContent(
                                         ) {
                                             Column(
                                                 modifier = Modifier
-//                                        .padding(vertical = 8.dp)
                                                     .background(if (isBottomSheet) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
@@ -1493,36 +1493,29 @@ fun DialPadContent(
                                                         contact.phoneDetails.firstOrNull { it.isPrimary }?.number
                                                             ?: contact.phoneNumbers.firstOrNull()
                                                     SingleTile(
-                                                        title = getDisplayName(
-                                                            contact,
-                                                            displayOrder
-                                                        ), //contact.displayName,
+                                                        title = getDisplayName(contact, displayOrder),
                                                         subtitle = getDisplayContactInfo(contact),
                                                         photoUri = contact.photoUri,
                                                         phoneNumber = defaultOrFirstPhone,
                                                         trailingContent = {
                                                             if (defaultOrFirstPhone != null) {
                                                                 IconButton(onClick = {
-                                                                    initiateCall(
-                                                                        defaultOrFirstPhone
-                                                                    )
-                                                                }) {
+                                                                    doHapticIfNeed(context, prefs)
+                                                                    initiateCall(defaultOrFirstPhone) }
+                                                                ) {
                                                                     Icon(
                                                                         Icons.Outlined.Call,
-                                                                        contentDescription = stringResource(
-                                                                            R.string.call
-                                                                        ),
+                                                                        contentDescription = stringResource(R.string.call),
                                                                         tint = MaterialTheme.colorScheme.primary
                                                                     )
                                                                 }
                                                             }
                                                         },
                                                         onCall = {
-                                                            if (defaultOrFirstPhone != null) initiateCall(
-                                                                defaultOrFirstPhone
-                                                            )
+                                                            if (defaultOrFirstPhone != null) initiateCall(defaultOrFirstPhone)
                                                         },
                                                         onClick = {
+                                                            doHapticIfNeed(context, prefs)
                                                             navigator?.navigate(
                                                                 ContactDetailsScreenDestination(
                                                                     contactId = contact.id
@@ -1541,37 +1534,22 @@ fun DialPadContent(
                                 AnimatedVisibility(
                                     visible = filteredSearchLogsResults.isNotEmpty(),
                                     enter = fadeIn(tween(380, easing = FastOutSlowInEasing)) +
-                                            expandVertically(
-                                                tween(
-                                                    420,
-                                                    easing = FastOutSlowInEasing
-                                                )
-                                            ),
+                                            expandVertically(tween(420, easing = FastOutSlowInEasing)),
                                     exit = fadeOut(tween(280, easing = FastOutLinearInEasing)) +
-                                            shrinkVertically(
-                                                tween(
-                                                    320,
-                                                    easing = FastOutLinearInEasing
-                                                )
-                                            )
+                                            shrinkVertically(tween(320, easing = FastOutLinearInEasing))
                                 ) {
                                     Column(
-                                        modifier = Modifier//.padding(horizontal = 16.dp, vertical = 4.dp)
+                                        modifier = Modifier
                                             .padding(
-//                                        start = 16.dp,
-//                                        end = 16.dp,
                                                 top = 4.dp,
                                                 bottom = searchResultsBottomPadding
                                             )
                                     ) {
-                                        Text(
-                                            text = stringResource(R.string.recents),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold,
+                                        RillSectionHeader(
+                                            stringResource(R.string.recents),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .padding(horizontal = 20.dp, vertical = 4.dp)
                                         )
                                         Surface(
                                             shape = MaterialTheme.shapes.extraLarge,
@@ -1580,49 +1558,33 @@ fun DialPadContent(
                                         ) {
                                             Column(
                                                 modifier = Modifier
-//                                        .padding(vertical = 8.dp)
                                                     .background(if (isBottomSheet) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
                                                 filteredSearchLogsResults.forEach { log ->
                                                     val displayName =
-                                                        if (log.name == log.number) log.number.forceLtr() else log.name?.ifEmpty { log.number }
-                                                            ?: log.number.ifEmpty { "Unknown" }
+                                                        if (log.name == log.number) log.number.forceLtr()
+                                                        else log.name?.ifEmpty { log.number } ?: log.number.ifEmpty { "Unknown" }
                                                     SingleTile(
                                                         title = displayName,
                                                         subtitle = if (log.name == log.number) null else log.number,
                                                         photoUri = log.photoUri,
                                                         phoneNumber = log.number,
                                                         trailingContent = {
-                                                            IconButton(onClick = { initiateCall(log.number) }) {
+                                                            IconButton(onClick = {
+                                                                doHapticIfNeed(context, prefs)
+                                                                initiateCall(log.number) }
+                                                            ) {
                                                                 Icon(
                                                                     Icons.Outlined.Call,
-                                                                    contentDescription = stringResource(
-                                                                        R.string.call
-                                                                    ),
+                                                                    contentDescription = stringResource(R.string.call),
                                                                     tint = MaterialTheme.colorScheme.primary
                                                                 )
                                                             }
                                                         },
                                                         onCall = { initiateCall(log.number) },
                                                         onClick = {
-                                                            if (prefs.getBoolean(
-                                                                    PreferenceManager.KEY_APP_HAPTICS,
-                                                                    true
-                                                                )
-                                                            ) {
-                                                                performAppHaptic(
-                                                                    context,
-                                                                    prefs.getString(
-                                                                        PreferenceManager.KEY_APP_HAPTICS_STRENGTH,
-                                                                        "light"
-                                                                    ) ?: "light",
-                                                                    prefs.getFloat(
-                                                                        PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY,
-                                                                        0.5f
-                                                                    )
-                                                                )
-                                                            }
+                                                            doHapticIfNeed(context, prefs)
                                                             navigator?.navigate(
                                                                 ContactDetailsScreenDestination(
                                                                     phoneNumber = log.number
@@ -1672,9 +1634,9 @@ fun DialPadContent(
                                                     .padding(horizontal = 20.dp)
                                             )
                                             TextButton(onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); replaceNumber(
-                                                clipText
-                                            ); showClipboardBanner = false
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                replaceNumber(clipText)
+                                                showClipboardBanner = false
                                             }) {
                                                 Text(
                                                     stringResource(R.string.use),
@@ -1682,7 +1644,10 @@ fun DialPadContent(
                                                 )
                                             }
                                             IconButton(
-                                                onClick = { showClipboardBanner = false }
+                                                onClick = {
+                                                    doHapticIfNeed(context, prefs)
+                                                    showClipboardBanner = false
+                                                }
                                             ) {
                                                 Icon(
                                                     Icons.Default.Close,
@@ -1696,19 +1661,9 @@ fun DialPadContent(
                                 AnimatedVisibility(
                                     visible = searchResults.isEmpty() && filteredSearchLogsResults.isEmpty() && number.isNotEmpty(),
                                     enter = fadeIn(tween(380, easing = FastOutSlowInEasing)) +
-                                            expandVertically(
-                                                tween(
-                                                    420,
-                                                    easing = FastOutSlowInEasing
-                                                )
-                                            ),
+                                            expandVertically(tween(420, easing = FastOutSlowInEasing)),
                                     exit = fadeOut(tween(280, easing = FastOutLinearInEasing)) +
-                                            shrinkVertically(
-                                                tween(
-                                                    320,
-                                                    easing = FastOutLinearInEasing
-                                                )
-                                            )
+                                            shrinkVertically(tween(320, easing = FastOutLinearInEasing))
                                 ) {
                                     PlaceholderView(
                                         icon = Icons.Rounded.SearchOff,
@@ -1734,12 +1689,13 @@ fun DialPadContent(
                                     .padding(bottom = if (isBottomSheet) 0.dp else if (pillNav) 88.dp else bottomBarHeight + 12.dp)
                                     .navigationBarsPadding()
                                     .then(
-                                        if (dialpadTab) Modifier
-                                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                                        else Modifier
-                                            .padding(horizontal = 16.dp, vertical = 16.dp)
+                                        if (dialpadTab) Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                                        else Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                                     ),
-                                onClick = { isDialpadVisible = true },
+                                onClick = {
+                                    doHapticIfNeed(context, prefs)
+                                    isDialpadVisible = true
+                                },
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 shape = fabShape,
@@ -1752,27 +1708,15 @@ fun DialPadContent(
                             visible = isDialpadVisible,// || number.isEmpty(),
                             enter = slideInVertically(
                                 initialOffsetY = { it },
-                                animationSpec = tween(
-                                    durationMillis = 320,
-                                    easing = FastOutSlowInEasing
-                                )
+                                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
                             ) + fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = 280,
-                                    easing = FastOutSlowInEasing
-                                )
+                                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
                             ),
                             exit = slideOutVertically(
                                 targetOffsetY = { it },
-                                animationSpec = tween(
-                                    durationMillis = 260,
-                                    easing = FastOutLinearInEasing
-                                )
+                                animationSpec = tween(durationMillis = 260, easing = FastOutLinearInEasing)
                             ) + fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = 200,
-                                    easing = FastOutLinearInEasing
-                                )
+                                animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
                             )
                         ) {
                             // ── Dialpad card — always at bottom, never moves ───────────────
@@ -1854,6 +1798,7 @@ fun DialPadContent(
                                                             modifier = Modifier
                                                                 .combinedClickable(
                                                                     onClick = {
+                                                                        doHapticIfNeed(context, prefs)
                                                                         showOverflowMenu = true
                                                                     },
                                                                     interactionSource = optionsSource,
@@ -1868,17 +1813,11 @@ fun DialPadContent(
                                                         visible = showOverflowMenu,
                                                         enter = slideInVertically(
                                                             initialOffsetY = { -it },
-                                                            animationSpec = tween(
-                                                                320,
-                                                                easing = FastOutSlowInEasing
-                                                            )
+                                                            animationSpec = tween(320, easing = FastOutSlowInEasing)
                                                         ) + fadeIn(tween(280)),
                                                         exit = slideOutVertically(
                                                             targetOffsetY = { -it },
-                                                            animationSpec = tween(
-                                                                420,
-                                                                easing = FastOutLinearInEasing
-                                                            )
+                                                            animationSpec = tween(420, easing = FastOutLinearInEasing)
                                                         ) + fadeOut(tween(380))
                                                     ) {
                                                         DropdownMenu(
@@ -1891,51 +1830,41 @@ fun DialPadContent(
                                                         ) {
                                                             if (number.isNotEmpty()) {
                                                                 DropdownMenuItem(
-                                                                    contentPadding = PaddingValues(
-                                                                        horizontal = 24.dp
-                                                                    ),
+                                                                    contentPadding = PaddingValues(horizontal = 24.dp),
                                                                     text = { Text(stringResource(R.string.add_pause)) },
-//                                                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
                                                                     onClick = {
+                                                                        doHapticIfNeed(context, prefs)
                                                                         showOverflowMenu = false
                                                                         number += ","
+                                                                        cursorPosition = number.length
                                                                     }
                                                                 )
                                                                 DropdownMenuItem(
-                                                                    contentPadding = PaddingValues(
-                                                                        horizontal = 24.dp
-                                                                    ),
+                                                                    contentPadding = PaddingValues(horizontal = 24.dp),
                                                                     text = { Text(stringResource(R.string.add_wait)) },
-//                                                        leadingIcon = { Icon(Icons.Default.Share, null) },
                                                                     onClick = {
+                                                                        doHapticIfNeed(context, prefs)
                                                                         showOverflowMenu = false
                                                                         number += ";"
+                                                                        cursorPosition = number.length
                                                                     }
                                                                 )
                                                                 DropdownMenuItem(
-                                                                    contentPadding = PaddingValues(
-                                                                        horizontal = 24.dp
-                                                                    ),
+                                                                    contentPadding = PaddingValues(horizontal = 24.dp),
                                                                     text = { Text(stringResource(R.string.copy)) },
-//                                                        leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
                                                                     onClick = {
+                                                                        doHapticIfNeed(context, prefs)
                                                                         showOverflowMenu = false
-                                                                        clipboard.setText(
-                                                                            AnnotatedString(
-                                                                                number
-                                                                            )
-                                                                        )
+                                                                        clipboard.setText(AnnotatedString(number))
                                                                     }
                                                                 )
                                                             }
                                                             if (pasteText.isNotEmpty()) {
                                                                 DropdownMenuItem(
-                                                                    contentPadding = PaddingValues(
-                                                                        horizontal = 24.dp
-                                                                    ),
+                                                                    contentPadding = PaddingValues(horizontal = 24.dp),
                                                                     text = { Text(stringResource(R.string.paste)) },
-//                                                        leadingIcon = { Icon(Icons.Default.ContentPaste, null) },
                                                                     onClick = {
+                                                                        doHapticIfNeed(context, prefs)
                                                                         showOverflowMenu = false
                                                                         replaceNumber(pasteText)
                                                                     }
@@ -1964,21 +1893,16 @@ fun DialPadContent(
                                                     // Smooth mathematical scaling formula:
                                                     // Start with 30sp. The more characters there are, the more the font size decreases.
                                                     val dynamicFontSize =
-                                                        (30f - (numberLength * 0.5f)).coerceIn(
-                                                            10f,
-                                                            30f
-                                                        ).toInt()
+                                                        (30f - (numberLength * 0.5f)).coerceIn(10f, 30f).toInt()
                                                     DialpadNumberDisplay(
-                                                        number = number,
+                                                        number = displayNumber,
                                                         fontSize = dynamicFontSize,
-                                                        cursorPosition = cursorPosition,
-                                                        onCursorPositionChange = {
-                                                            cursorPosition = it
+                                                        cursorPosition = displayCursor,
+                                                        onCursorPositionChange = { displayIdx ->
+                                                            cursorPosition = displayToRawIndex(displayNumber, displayIdx)
                                                         },
                                                         onLongPress = {
-                                                            haptic.performHapticFeedback(
-                                                                HapticFeedbackType.LongPress
-                                                            )
+                                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                             showOverflowMenu = true
                                                         },
                                                         enableAnimations = enableAnimations
@@ -1993,18 +1917,19 @@ fun DialPadContent(
                                                         imageVector = Icons.AutoMirrored.Outlined.Backspace,
                                                         contentDescription = stringResource(R.string.backspace),
                                                         tint = if (number.isNotEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
-                                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                            alpha = 0.5f
-                                                        ),
+                                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                                         modifier = Modifier
                                                             .combinedClickable(
-                                                                onClick = { backspaceAtCursor() },
-                                                                onLongClick = { replaceNumber("") },
+                                                                onClick = {
+                                                                    if (number.isNotEmpty()) doHapticIfNeed(context, prefs)
+                                                                    backspaceAtCursor()
+                                                                },
+                                                                onLongClick = {
+                                                                    if (number.isNotEmpty()) doHapticIfNeed(context, prefs)
+                                                                    replaceNumber("")
+                                                                },
                                                                 interactionSource = backspaceSource,
-                                                                indication = ripple(
-                                                                    bounded = false,
-                                                                    radius = 26.dp
-                                                                )
+                                                                indication = ripple(bounded = false, radius = 26.dp)
                                                             ),
                                                     )
 //                                    }
@@ -2039,8 +1964,8 @@ fun DialPadContent(
                                                     row.forEach { key ->
                                                         DialPadKey(
                                                             number = key,
-                                                            letters = subKeys[key] ?: "",
-                                                            subLetters = getT9SubKey(key),
+                                                            letters = if (!dialpadHideLetters) subKeys[key] ?: "" else null,
+                                                            subLetters = if (!dialpadHideLetters) getT9SubKey(key) else null,
                                                             hasSecondaryLanguage = hasSecondaryLang,
                                                             soundPool = soundPool,
                                                             context = context,
@@ -2328,7 +2253,7 @@ fun DialerActionExpressive(
 @Composable
 fun DialPadKey(
     number: String,
-    letters: String,
+    letters: String? = null,
     subLetters: String? = null,
     hasSecondaryLanguage: Boolean = false,
     soundPool: SoundPool,
@@ -2367,7 +2292,9 @@ fun DialPadKey(
     val showSubLetters = !subLetters.isNullOrBlank()
     val mainFontSize = (if (compact) 18f else 28f) * scaleFactor.coerceIn(0.6f, 1.4f)
     val subFontSize =
-        if (showSubLetters || hasSecondaryLanguage) (10f * scaleFactor.coerceIn(0.6f, 1.4f) * 0.8f) else (10f * scaleFactor.coerceIn(0.6f, 1.4f))
+        if (number == "0") (10f * scaleFactor.coerceIn(0.6f, 1.4f) * 1.2f)
+        else if (showSubLetters || hasSecondaryLanguage) (10f * scaleFactor.coerceIn(0.6f, 1.4f) * 0.8f)
+        else (10f * scaleFactor.coerceIn(0.6f, 1.4f))
     Surface(
         shape = RoundedCornerShape(cornerRadius),
         color = bgColor,
@@ -2422,32 +2349,43 @@ fun DialPadKey(
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = mainFontSize.sp),
                 fontWeight = FontWeight.Medium
             )
-            if (showSubLetters) {
+            if (number == "0") {
                 Text(
-                    text = subLetters,
+                    text = "+",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     letterSpacing = 1.sp
                 )
-            } else if (hasSecondaryLanguage) {
-                Text(
-                    text = " ",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp)
-                )
-            }
+            } else {
+                if (showSubLetters) {
+                    Text(
+                        text = subLetters,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        letterSpacing = 1.sp
+                    )
+                } else if (hasSecondaryLanguage) {
+                    Text(
+                        text = " ",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp)
+                    )
+                }
 
-            if (letters.isNotBlank()) {
-                Text(
-                    text = letters,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.sp
-                )
-            } else if (hasSecondaryLanguage) {
-                Text(
-                    text =  " ",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp)
-                )
+                if (letters != null) {
+                    if (letters.isNotBlank()) {
+                        Text(
+                            text = letters,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            letterSpacing = 1.sp
+                        )
+                    } else if (hasSecondaryLanguage) {
+                        Text(
+                            text = " ",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = subFontSize.sp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -2530,10 +2468,18 @@ private fun DialpadNumberDisplay(
 
     val clampedCursor = cursorPosition.coerceIn(0, stableChars.size)
 
+    val listState = rememberLazyListState()
+    LaunchedEffect(stableChars.size, cursorPosition) {
+        if (stableChars.isNotEmpty()) {
+            val target = (cursorPosition + 1).coerceIn(0, stableChars.size + 1)
+            listState.animateScrollToItem(target)
+        }
+    }
     LazyRow(
+        state = listState,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
-        userScrollEnabled = false,
+        userScrollEnabled = number.length > 12,
         modifier = Modifier.fillMaxWidth()
     ) {
         // Leading spacer matching the trailing tap zone's width below, so the digits (and the
@@ -2674,6 +2620,29 @@ private fun Sequence<Contact>.dedupeForDialpad(): Sequence<Contact> {
         }
         !isDuplicate
     }
+}
+
+private fun isSignificantChar(c: Char): Boolean =
+    c.isDigit() || c == '+' || c == '*' || c == '#'
+
+private fun rawToDisplayIndex(raw: String, display: String, rawIdx: Int): Int {
+    if (rawIdx >= raw.length) return display.length
+    var seen = 0
+    for (i in display.indices) {
+        if (isSignificantChar(display[i])) {
+            if (seen == rawIdx) return i
+            seen++
+        }
+    }
+    return display.length
+}
+
+private fun displayToRawIndex(display: String, displayIdx: Int): Int {
+    var raw = 0
+    for (i in 0 until displayIdx.coerceIn(0, display.length)) {
+        if (isSignificantChar(display[i])) raw++
+    }
+    return raw
 }
 
 object T9Matcher {

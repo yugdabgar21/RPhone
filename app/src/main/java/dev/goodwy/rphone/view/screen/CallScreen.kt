@@ -1,3 +1,5 @@
+// Based on RivoPhoneApp by user-grinch (© 2025-2026 RivoPhone Project / user-grinch), GPL-3.0.
+// Modified by Goodwy on 2026-11-12.
 package dev.goodwy.rphone.view.screen
 
 import android.annotation.SuppressLint
@@ -13,6 +15,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -53,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +66,9 @@ import dev.goodwy.rphone.modal.`interface`.IContactsRepository
 import dev.goodwy.rphone.cardCornerExtraSmall
 import dev.goodwy.rphone.controller.lock.AppLockManager
 import dev.goodwy.rphone.controller.sensor.PocketModeManager
+import dev.goodwy.rphone.controller.util.CallBackgroundStore
+import dev.goodwy.rphone.controller.util.CallingCardStyle
+import dev.goodwy.rphone.controller.util.callingCardNameShadow
 import dev.goodwy.rphone.controller.util.NoteManager
 import dev.goodwy.rphone.modal.data.getDisplayName
 import dev.goodwy.rphone.view.components.RillExpressiveCard
@@ -73,6 +80,8 @@ import dev.goodwy.rphone.controller.util.formatDuration
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.forceLtr
 import dev.goodwy.rphone.controller.util.hasCapability
+import dev.goodwy.rphone.controller.util.hasDualSim
+import dev.goodwy.rphone.controller.util.isConference
 import dev.goodwy.rphone.controller.util.isHD
 import dev.goodwy.rphone.liquidglass.LocalLiquidGlassBackdrop
 import dev.goodwy.rphone.liquidglass.backdrops.LayerBackdrop
@@ -100,6 +109,7 @@ fun ExpressiveCallScreen(
     audioState: CallAudioState?,
     initialConnectTime: Long = 0L,
     backgroundUri: String? = null,
+    callingCardStyle: CallingCardStyle = CallingCardStyle.ThemeDefault,
     skipIncomingScreen: Boolean = false,
     isConference: Boolean,
     liquidGlassBackdrop: LayerBackdrop
@@ -114,7 +124,11 @@ fun ExpressiveCallScreen(
     val allCalls by callViewModel.allCalls.collectAsStateWithLifecycle()
     val otherCall = remember(allCalls, call) {
         @Suppress("DEPRECATION")
-        allCalls.find { it != call && it.state != Call.STATE_DISCONNECTED }
+        allCalls.find {
+            it != call &&
+            it.state != Call.STATE_DISCONNECTED &&
+            it.parent == null  // We are removing conference participants
+        }
     }
 
     val simLabel by callViewModel.simLabel.collectAsStateWithLifecycle()
@@ -127,6 +141,7 @@ fun ExpressiveCallScreen(
     var showMore by remember { mutableStateOf(false) }
     var isEnding by remember { mutableStateOf(false) }
     var showManageSheet by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
 
     fun callDisconnect(isIncoming: Boolean = false) {
         if (isIncoming) isEnding = true
@@ -140,8 +155,13 @@ fun ExpressiveCallScreen(
     val hideAvatarWithBg = remember(settingsState) {
         preferenceManager.getBoolean(PreferenceManager.KEY_HIDE_AVATAR_WITH_BACKGROUND, false)
     }
-    val hasBackground = !backgroundUri.isNullOrEmpty()
-    val shouldShowAvatar = showCallScreenAvatar && !(hideAvatarWithBg && hasBackground)
+    val defaultBg = remember(settingsState) { CallBackgroundStore.defaultModel(context) }
+    val shouldShowAvatar = CallBackgroundStore.shouldShowAvatar(
+        showCallScreenAvatar = showCallScreenAvatar,
+        hideAvatarWithBg = hideAvatarWithBg,
+        backgroundUri = backgroundUri,
+        defaultBackgroundUri = defaultBg
+    )
 
     val globalBackdrop = LocalLiquidGlassBackdrop.current
     val liquidGlass = remember(settingsState) { preferenceManager.getBoolean(PreferenceManager.KEY_LIQUID_GLASS, false) }
@@ -263,7 +283,12 @@ fun ExpressiveCallScreen(
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.surface)
     ) {
-        ExpressiveBackground(photoUri, backgroundUri, liquidGlassBackdrop, useLgCallScreen || useBlurCallScreen)
+        ExpressiveBackground(
+            photoUri,
+            backgroundUri,
+            liquidGlassBackdrop,
+            useLgCallScreen || useBlurCallScreen,
+            backgroundBlurDp = callingCardStyle.blurRadiusDp)
 
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -271,12 +296,14 @@ fun ExpressiveCallScreen(
         ) {
             // Other Call Card
             AnimatedVisibility(
-                visible = otherCall != null && !isConference,
+                visible = otherCall != null,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
                 otherCall?.let { oc ->
-                    val cnam = if (oc.details?.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED) {
+                    val cnam = if (oc.isConference()) {
+                        stringResource(R.string.conference)
+                    } else if (oc.details?.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED) {
                         oc.details?.callerDisplayName?.takeIf { it.isNotBlank() }
                     } else null
                     var ocName by remember(oc, cnam) { mutableStateOf(cnam ?: oc.details?.handle?.schemeSpecificPart ?: "Unknown") }
@@ -385,23 +412,34 @@ fun ExpressiveCallScreen(
                             else -> stringResource(R.string.call_status_connecting)
                         }
 
+                        val nameColor =
+                            callingCardStyle.textColor ?: MaterialTheme.colorScheme.onSurface
+                        val nameShadow = callingCardNameShadow(
+                            color = nameColor,
+                            hasBackground = !backgroundUri.isNullOrEmpty()
+                        )
+
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (callState == Call.STATE_HOLDING) MaterialTheme.colorScheme.tertiary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    else nameColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = contactName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = callingCardStyle.fontSizeSp.sp,
+                                fontFamily = callingCardStyle.font.family,
+                                fontWeight = callingCardStyle.weight,
+                                lineHeight = callingCardStyle.fontSizeSp.sp,
+                                shadow = nameShadow
+                            ),
+                            color = nameColor,
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
 
@@ -409,18 +447,23 @@ fun ExpressiveCallScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = phoneNumber,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = callingCardStyle.font.family,
+                                    shadow = nameShadow
+                                ),
+                                color = nameColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
                         val currentSimLabel = simLabel
+                        val showSimLabel = hasDualSim(context) && currentSimLabel != null
                         val isHD = call.isHD()
-                        if (currentSimLabel != null || isHD) {
+                        if (showSimLabel || isHD) {
+                            Spacer(modifier = Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (currentSimLabel != null) Surface(
+                                if (showSimLabel) Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.padding(top = 8.dp)
@@ -428,7 +471,7 @@ fun ExpressiveCallScreen(
                                     Text(
                                         text = currentSimLabel,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = nameColor,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -442,7 +485,7 @@ fun ExpressiveCallScreen(
                                     Text(
                                         text = "HD",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = nameColor,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -457,8 +500,11 @@ fun ExpressiveCallScreen(
                             ) {
                                 Text(
                                     text = "",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = callingCardStyle.font.family,
+                                        shadow = nameShadow
+                                    ),
+                                    color = nameColor,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -630,7 +676,7 @@ fun ExpressiveCallScreen(
                                                         callViewModel.mergeCalls()
                                                     }
                                                 )
-                                                if (!isConference) MoreItem(
+                                                MoreItem(
                                                     headline = stringResource(R.string.add_call),
                                                     leadingIcon = Icons.Rounded.AddIcCall,
                                                     enabled = (otherCall == null && callState != Call.STATE_DIALING),
@@ -645,7 +691,8 @@ fun ExpressiveCallScreen(
                                                         val intent = Intent(Intent.ACTION_DIAL)
                                                         context.startActivity(intent)
                                                     }
-                                                ) else MoreItem(
+                                                )
+                                                if (isConference) MoreItem(
                                                     headline = stringResource(R.string.manage),
                                                     leadingIcon = Icons.Rounded.PeopleAlt,
                                                     enabled = isConference,
@@ -726,7 +773,7 @@ fun ExpressiveCallScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AnimatedCallButton(
@@ -1264,11 +1311,6 @@ fun ExpressiveCallScreen(
                 }
 
                 Spacer(Modifier.height(16.dp))
-//                Text(
-//                    text = stringResource(R.string.manage),
-//                    style = MaterialTheme.typography.headlineSmall,
-//                    modifier = Modifier.padding(start = 24.dp, bottom = 16.dp)
-//                )
 
                 val children = remember(allCalls, call) {
                     allCalls.filter { it.parent != null && it.parent == call }

@@ -46,6 +46,11 @@
     <string name="add">Adicionar</string>
     <string name="use_number">Usar número: %s</string>
     <string name="scroll_to_top">Deslocar para o topo</string>
+    <string name="details">Detalhes</string>
+    <string name="saved">Guardado</string>
+    <string name="save_failed">Falha ao guardar</string>
+    <string name="warning">Aviso</string>
+    <string name="edit_number_before_call">Editar número antes de ligar</string>
 
     <!-- Search -->
     <string name="search">Pesquisar</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">Colaboradores</string>
     <string name="development_team">Equipa de desenvolvimento</string>
-    <string name="apps_that_inspired_us">Aplicações que nos inspiraram</string>
+    <string name="origin_and_credits">Origem e créditos</string>
 
     <!-- Settings -->
     <string name="settings">Definições</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">Deslize vertical</string>
     <string name="dialpad_animations">Animações do teclado</string>
     <string name="dialpad_animations_subtitle">Mostrar animações ao digitar dígitos</string>
+    <string name="hide_dialpad_letters">Ocultar letras do teclado</string>
     <string name="hide_voice_search">Ocultar pesquisa por voz</string>
     <string name="hide_voice_search_subtitle">Oculta o botão de pesquisa por voz</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">Mudar automaticamente para o altifalante quando o telefone está longe do ouvido, e de volta para o auscultador quando está perto</string>
     <string name="fullscreen_calls">Chamadas em ecrã completo</string>
     <string name="fullscreen_calls_subtitle">As chamadas recebidas são sempre exibidas no modo de ecrã completo</string>
+    <string name="fullscreen_calls_off_subtitle">As chamadas recebidas são apresentadas como notificação sempre que possível</string>
+    <string name="open_call_screen_from_notification">Abrir o ecrã de chamada após atender</string>
+    <string name="open_call_screen_from_notification_subtitle">Mostrar o ecrã de chamada quando atende a partir de uma notificação. Desative para continuar na aplicação atual</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Marcação rápida</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">Não atribuído</string>
     <string name="settings_speed_dial_no_number">Sem número</string>
     <string name="settings_speed_dial_open">Abrir as definições de marcação rápida?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">Limite de chamadas recentes</string>
+    <string name="settings_call_log_limit_supporting">Limite o número de entradas recentes do registo de chamadas carregadas para melhorar a velocidade de carregamento e o desempenho</string>
+    <string name="settings_call_log_limit_100">100 chamadas</string>
+    <string name="settings_call_log_limit_250">250 chamadas</string>
+    <string name="settings_call_log_limit_500">500 chamadas</string>
+    <string name="settings_call_log_limit_1000">1 000 chamadas</string>
+    <string name="settings_call_log_limit_unlimited">Ilimitado</string>
+    <string name="settings_include_day_of_week">Mostrar dia da semana nos cabeçalhos de data</string>
+    <string name="settings_include_day_of_week_supporting">Adiciona o dia da semana aos cabeçalhos de data nas suas chamadas recentes</string>
 
     <string name="quick_response">Resposta rápida</string>
     <string name="quick_responses">Respostas rápidas</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">Fundo de chamada predefinido</string>
     <string name="settings_call_default_background_set">É exibida uma imagem personalizada em cada chamada</string>
     <string name="settings_call_default_background_none">Não definido — as chamadas usam o tema da aplicação</string>
-    <string name="settings_interface_hide_avatar_with_bg">Ocultar a imagem de perfil quando estiver disponível um fundo</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Ocultar o avatar do chamador no ecrã de chamada quando um fundo de chamada estiver ativo</string>
+    <string name="settings_interface_hide_avatar_with_bg">Ocultar imagem de perfil com o fundo predefinido</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Os fundos de chamada personalizados ocultam sempre o avatar do chamador. Esta opção aplica-se apenas ao fundo predefinido</string>
+    <string name="calling_card_customize_title">Personalizar</string>
+    <string name="calling_card_next">Seguinte</string>
+    <string name="calling_card_no_photo">Nenhuma fotografia selecionada</string>
+    <string name="calling_card_photo_preview">Fotografia selecionada para o ecrã de chamada</string>
+    <string name="calling_card_action_camera">Câmara</string>
+    <string name="calling_card_action_gallery">Galeria</string>
+    <string name="calling_card_action_google_photos">Google Fotos</string>
+    <string name="calling_card_action_remove">Remover</string>
+    <string name="calling_card_camera_unavailable">Não há nenhuma aplicação de câmara disponível neste dispositivo.</string>
+    <string name="calling_card_camera_failed">Não foi possível guardar essa fotografia. Tente novamente.</string>
+    <string name="calling_card_image_unreadable">Não foi possível abrir essa imagem. Escolha outra.</string>
+    <string name="calling_card_google_photos_not_installed">O Google Fotos não está instalado.</string>
+    <string name="calling_card_google_photos_use_gallery">Usar galeria</string>
+    <string name="calling_card_color_default">Tema</string>
+    <string name="calling_card_style_customized">Tipo de letra e cor do texto personalizados</string>
+    <string name="calling_card_font_system">Predefinido</string>
+    <string name="calling_card_overrides_title">Fundos e estilos de chamada</string>
+    <string name="calling_card_overrides_subtitle">Gerir fundos e estilos para contactos e números</string>
+    <string name="calling_card_overrides_numbers">Números</string>
+    <string name="calling_card_overrides_empty">Ainda não há fundos ou estilos personalizados</string>
+    <string name="calling_card_override_badge_background">Fundo</string>
+    <string name="calling_card_override_badge_style">Estilo</string>
+    <string name="calling_card_override_deleted">Personalização removida</string>
+    <string name="calling_card_override_saved">Personalização guardada</string>
+    <string name="calling_card_override_save_failed">Não foi possível guardar o fundo</string>
+    <string name="calling_card_override_unknown_contact">Contacto n.º %1$s</string>
+    <string name="calling_card_sync_warning_message">O aspeto do ecrã de chamada é guardado apenas nesta aplicação. Não é sincronizado com os Contactos Google nem com outros livros de endereços, porque não têm um campo para isso. As alterações aqui afetam apenas as chamadas nesta aplicação. Para transferir estas definições e imagens de fundo para outro dispositivo, utilize a Cópia de segurança e restauro.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Adicionar ao ecrã inicial</string>
@@ -621,6 +668,9 @@
     <string name="contacts_permission">Permissão de contactos necessária</string>
     <string name="contacts_permission_description">Para ver os seus contactos, permita o acesso aos contactos.</string>
     <string name="search_contacts_permission_description">Para pesquisar os seus contactos e identificar chamadas recebidas, permita o acesso aos contactos.</string>
+    <string name="save_local_blocked_by_system">Não é possível guardar um contacto local: a conta predefinida do sistema para novos contactos está definida como uma conta na nuvem. Altere-a nas definições do sistema ou escolha outra conta.</string>
+    <string name="fsi_banner_title">As chamadas em ecrã completo são limitadas</string>
+    <string name="fsi_banner_message">As chamadas recebidas podem não ser apresentadas corretamente no ecrã de bloqueio. Permita notificações em ecrã completo para que as chamadas apareçam corretamente quando o ecrã estiver bloqueado.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">Número de telefone predefinido limpo</string>
@@ -704,17 +754,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Cópia de segurança e restauro</string>
-    <string name="restoring_backup">A restaurar cópia de segurança…</string>
-    <string name="backup_created">Cópia de segurança criada</string>
-    <string name="backup_created_description">Cópia de segurança guardada em: %s</string>
-    <string name="restore_complete">Restauro concluído</string>
-    <string name="restore_complete_description">Os seus dados foram restaurados com sucesso. Reinicie a aplicação.</string>
-    <string name="operation_failed">Operação falhou</string>
+    <string name="backup_and_restore_supporting">Guarde as definições da aplicação, os fundos de chamada, os contactos e os registos de chamadas num ficheiro</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Criar cópia de segurança</string>
-    <string name="create_backup_subtitle">Guardar configuração da aplicação e notas de chamadas</string>
-    <string name="failed_to_create_backup">Falha ao criar cópia de segurança</string>
     <string name="restore_backup">Restaurar cópia de segurança</string>
-    <string name="restore_backup_subtitle">Restaurar configuração da aplicação e notas de chamadas</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Selecione os dados a incluir no seu ficheiro de cópia de segurança</string>
+    <string name="backup_settings_supporting">Preferências da aplicação, incluindo tipos de letra personalizados (o aspeto do ecrã de chamada é copiado separadamente)</string>
+    <string name="backup_contacts_supporting">Lista de contactos do dispositivo e locais</string>
+    <string name="backup_private_contacts_supporting">Contactos privados guardados apenas nesta aplicação (não no livro de endereços do sistema)</string>
+    <string name="backup_call_backgrounds_title">Aspeto do ecrã de chamada</string>
+    <string name="backup_call_backgrounds_supporting">Fundos e estilos dos contactos (tipo de letra, cor, desfoque), o aspeto predefinido do ecrã de chamada e todos os ficheiros de imagem de fundo</string>
+    <string name="backup_call_logs_supporting">Histórico e registos de chamadas do dispositivo</string>
+    <string name="backup_call_notes_supporting">Notas de contactos e notas autónomas gerais</string>
+    <string name="backup_share_button">Partilhar cópia</string>
+    <string name="backup_save_button">Guardar cópia</string>
+    <string name="backup_auto_backup_title">Cópia de segurança automática</string>
+    <string name="backup_auto_backup_enabled">Ativada · Cópias automáticas agendadas</string>
+    <string name="backup_auto_backup_disabled">Desativada · Configurar cópias automáticas</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Definições de cópia de segurança automática</string>
+    <string name="auto_backup_enabled_supporting">A cópia de segurança automática está ativada</string>
+    <string name="auto_backup_disabled_supporting">Ative para criar cópias de segurança automáticas dos seus dados</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Pasta de cópias de segurança</string>
+    <string name="auto_backup_folder_none">Nenhuma pasta selecionada</string>
+    <string name="auto_backup_folder_none_hint">Nenhuma pasta selecionada • Toque para escolher uma pasta de cópias</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">O que copiar</string>
+    <string name="auto_backup_what_summary_none">Nada selecionado</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Copiar a cada:</string>
+    <string name="auto_backup_interval_value_label">Valor</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Minuto</item>
+        <item quantity="other">Minutos</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Hora</item>
+        <item quantity="other">Horas</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">Dia</item>
+        <item quantity="other">Dias</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Eliminação automática de cópias</string>
+    <string name="auto_backup_delete_by_time_title">Eliminar cópias automaticamente por idade</string>
+    <string name="auto_backup_delete_by_time_supporting">Eliminar cópias mais antigas do que:</string>
+    <string name="auto_backup_delete_amount_label">Quantidade</string>
+    <string name="auto_backup_delete_by_count_title">Eliminar cópias automaticamente por quantidade</string>
+    <string name="auto_backup_delete_by_count_supporting">Número máximo de cópias a manter:</string>
+    <string name="auto_backup_delete_count_label">Número</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Selecione um ficheiro de cópia de segurança .rphone do seu armazenamento</string>
+    <string name="restore_no_file_selected">Nenhum ficheiro de cópia selecionado</string>
+    <string name="restore_tap_to_choose">Toque para escolher um ficheiro de cópia de segurança a restaurar</string>
+    <string name="restore_tap_to_choose_another">Toque para escolher outro ficheiro de cópia de segurança a restaurar</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">Selecione os itens a restaurar deste ficheiro</string>
+    <string name="restore_not_in_backup">Não presente nesta cópia</string>
+    <string name="restore_selected_button">Restaurar seleção</string>
+    <string name="restore_backup_version">Versão da cópia: %1$d</string>
+    <string name="restore_backup_created_at">Criada: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Esta cópia foi criada por uma versão mais recente da aplicação (cópia v%1$d, aplicação v%2$d). Alguns dados podem não ser restaurados corretamente.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">A criar cópia de segurança…</string>
+    <string name="backup_creating_message">Aguarde enquanto o seu arquivo de cópia de segurança está a ser criado.</string>
+    <string name="backup_restoring_title">A restaurar cópia de segurança…</string>
+    <string name="backup_restoring_message">Aguarde enquanto os dados selecionados estão a ser restaurados.</string>
+    <string name="backup_success_title">Cópia criada</string>
+    <string name="backup_success_message">O seu ficheiro de cópia de segurança foi criado com êxito:\n%1$s</string>
+    <string name="restore_success_title">Restauro concluído</string>
+    <string name="restore_success_message">Os seus dados e definições foram restaurados com êxito. Recomenda-se reiniciar a aplicação para aplicar todas as alterações visuais.</string>
+    <string name="backup_error_title">Operação falhou</string>
+    <string name="backup_error_save">Falha ao guardar a cópia</string>
+    <string name="backup_error_create">Falha ao criar a cópia</string>
+    <string name="backup_error_restore">Falha no restauro</string>
+    <string name="backup_error_read_file">Falha ao ler o ficheiro de cópia</string>
+    <string name="backup_error_unknown">Erro desconhecido durante o restauro</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Modo bolso ativo</string>

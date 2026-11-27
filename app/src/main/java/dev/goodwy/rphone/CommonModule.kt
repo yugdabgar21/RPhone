@@ -49,7 +49,9 @@ val commonModule = module {
         CallLogRepository(androidContext(), androidContext().contentResolver, get(), get())
     }
     single {
-        PreferenceManager(androidContext())
+        PreferenceManager(androidContext()).also {
+            dev.goodwy.rphone.controller.util.CallingCardStore.attach(it)
+        }
     }
     // Clean Architecture Wires
     single<ICallerRepository> { CallerRepositoryImpl(get()) }
@@ -61,7 +63,7 @@ val commonModule = module {
 
     viewModel { ContactsViewModel(androidApplication(), get(), get(), get()) }
     viewModel { CallLogViewModel(androidApplication(), get(), androidContext().contentResolver, get()) }
-    viewModel { CallViewModel(androidContext(), get(), get()) }
+    viewModel { CallViewModel(androidApplication(), get(), get()) }
     viewModel { MainViewModel(get()) }
     viewModel { CallAnalyticsViewModel(get(), get()) }
 }

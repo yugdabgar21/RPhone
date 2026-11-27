@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.BlockedNumberContract
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.DisconnectCause
@@ -18,6 +17,7 @@ import android.telephony.SmsManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import dev.goodwy.rphone.R
+import dev.goodwy.rphone.controller.util.BlockedNumbersManager
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.toast
 import dev.goodwy.rphone.modal.`interface`.CallSession
@@ -51,7 +51,7 @@ class CallService : InCallService() {
     private var redialCount = 0
     private val callStartTimes = mutableMapOf<Call, Long>()
     private var lastFloatingCallMetadata: Triple<String, String, String?>? = null
-    private var notificationUpdateJob: Job? = null
+    private var notificationUpdateJobs = mutableMapOf<Call, Job>()
 
     // BroadcastReceiver for monitoring when the screen is locked or turned off
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -86,9 +86,10 @@ class CallService : InCallService() {
         )
 
         serviceScope.launch {
-            callRepository.isActivityVisible.collect {
-                callRepository.currentCallSession.value?.call?.let { currentCall ->
-                    updateNotification(currentCall)
+            callRepository.isActivityVisible.collect { visible ->
+                callRepository.currentCallSession.value?.call?.let { updateNotification(it) }
+                if (visible) {
+                    calls?.find { it.state == Call.STATE_RINGING }?.let { updateNotification(it) }
                 }
             }
         }
@@ -105,7 +106,6 @@ class CallService : InCallService() {
     private fun updateRingingAlerts() {
         val ringingCall = calls?.find { it.state == Call.STATE_RINGING }
         if (ringingCall != null) {
-            val number = ringingCall.details?.handle?.schemeSpecificPart?.let { Uri.decode(it) } ?: ""
             if (!preferenceManager.getBoolean(PreferenceManager.KEY_BUSY_MODE_ENABLED, false)) {
                 flashNotificationManager.startFlashing()
             }
@@ -247,7 +247,7 @@ class CallService : InCallService() {
     private suspend fun isNumberBlocked(number: String): Boolean = withContext(Dispatchers.IO) {
         if (number.isBlank()) return@withContext false
         return@withContext try {
-            BlockedNumberContract.isBlocked(this@CallService, number)
+            BlockedNumbersManager.isBlocked(this@CallService, number)
         } catch (_: Exception) {
             false
         }
@@ -332,7 +332,10 @@ class CallService : InCallService() {
         val callsList = calls ?: emptyList()
         callRepository.updateAllCalls(callsList)
 
-        callsList.forEach { c ->
+        // To select the primary call and the "other" call, we consider only independent calls (not conference participants)
+        val topLevelCalls = callsList.filter { it.parent == null }
+
+        topLevelCalls.forEach { c ->
             if (c.state == Call.STATE_ACTIVE) {
                 val detailsTime = c.details?.connectTimeMillis ?: 0L
                 if (detailsTime > 0) {
@@ -350,16 +353,20 @@ class CallService : InCallService() {
         }
 
         val currentPreferred = callRepository.getPreferredCall()
-        val activePreferred = if (currentPreferred != null && currentPreferred.state != Call.STATE_DISCONNECTED && currentPreferred.state != Call.STATE_HOLDING) currentPreferred else null
+        val activePreferred = if (currentPreferred != null &&
+            currentPreferred.state != Call.STATE_DISCONNECTED &&
+            currentPreferred.state != Call.STATE_HOLDING &&
+            currentPreferred.parent == null
+        ) currentPreferred else null
 
-        val priorityCall = callsList.find { it.state == Call.STATE_RINGING }
+        val priorityCall = topLevelCalls.find { it.state == Call.STATE_RINGING }
             ?: activePreferred
-            ?: callsList.find { it.details?.hasProperty(Call.Details.PROPERTY_CONFERENCE) == true && it.state != Call.STATE_DISCONNECTED }
-            ?: callsList.find { it.state == Call.STATE_DIALING || it.state == Call.STATE_CONNECTING }
-            ?: callsList.find { it.state == Call.STATE_ACTIVE }
-            ?: callsList.find { it == preferred }
-            ?: callsList.find { it.state == Call.STATE_HOLDING }
-            ?: callsList.firstOrNull { it.state != Call.STATE_DISCONNECTED }
+            ?: topLevelCalls.find { it.state == Call.STATE_DIALING || it.state == Call.STATE_CONNECTING }
+            ?: topLevelCalls.find { it.state == Call.STATE_ACTIVE && it.details?.hasProperty(Call.Details.PROPERTY_CONFERENCE) != true }
+            ?: topLevelCalls.find { it.state == Call.STATE_ACTIVE }
+            ?: topLevelCalls.find { it == preferred }
+            ?: topLevelCalls.find { it.state == Call.STATE_HOLDING }
+            ?: topLevelCalls.firstOrNull { it.state != Call.STATE_DISCONNECTED }
 
         if (priorityCall != null) {
             val connectTime = callStartTimes[priorityCall] ?: 0L
@@ -380,32 +387,59 @@ class CallService : InCallService() {
     }
 
     private fun updateNotification(call: Call, forcedHigh: Boolean? = null) {
-        notificationUpdateJob?.cancel()
-        notificationUpdateJob = serviceScope.launch {
+        notificationUpdateJobs[call]?.cancel()
+        notificationUpdateJobs[call] = serviceScope.launch {
             val details = call.details ?: return@launch
             val handle = details.handle
             val number = handle?.schemeSpecificPart ?: ""
             val contactName = getContactNameFromCache(number)
             val photoUri = getContactPhotoFromCache(number)
-            val contactPhoto = notificationManager.getContactBitmap(photoUri)
 
             if (!isActive || call.state == Call.STATE_DISCONNECTED) return@launch
 
-            val isHigh = forcedHigh ?: isDeviceLocked()
+            val callScreenVisible = callRepository.isActivityVisible.value
 
-            val notification = notificationManager.buildCallNotification(
+            val isHigh = when {
+                callScreenVisible -> false
+                forcedHigh != null -> forcedHigh
+                else -> isDeviceLocked()
+            }
+
+            val quickNotification = notificationManager.buildCallNotification(
                 call,
                 contactName,
-                contactPhoto,
+                null,
                 callRepository.audioState.value,
-                isHigh
+                isHigh,
+                suppressHeadsUp = callScreenVisible
             )
             if (isActive && call.state != Call.STATE_DISCONNECTED) {
                 startForeground(
                     CallNotificationManager.NOTIFICATION_ID,
-                    notification,
+                    quickNotification,
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
                 )
+            }
+
+            if (photoUri != null) {
+                val contactPhoto = notificationManager.getContactBitmap(photoUri)
+                if (contactPhoto != null && isActive && call.state != Call.STATE_DISCONNECTED) {
+                    val withPhoto = notificationManager.buildCallNotification(
+                        call,
+                        contactName,
+                        contactPhoto,
+                        callRepository.audioState.value,
+                        isHigh,
+                        suppressHeadsUp = callScreenVisible
+                    )
+                    if (isActive && call.state != Call.STATE_DISCONNECTED) {
+                        startForeground(
+                            CallNotificationManager.NOTIFICATION_ID,
+                            withPhoto,
+                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                        )
+                    }
+                }
             }
 
             // Start/stop floating bubble based on preference
@@ -454,12 +488,12 @@ class CallService : InCallService() {
         updateCallState()
 
         serviceScope.launch {
-            if (isNumberBlocked(number)) {
+            val isIncoming = details?.callDirection == Call.Details.DIRECTION_INCOMING || call.state == Call.STATE_RINGING
+            if (isIncoming && isNumberBlocked(number)) {
                 handleBlockedCall(call, number)
                 return@launch
             }
 
-            val isIncoming = details?.callDirection == Call.Details.DIRECTION_INCOMING || call.state == Call.STATE_RINGING
             if (isIncoming && preferenceManager.getBoolean(PreferenceManager.KEY_BUSY_MODE_ENABLED, false)) {
                 handleBusyModeCall(call, number)
                 return@launch
@@ -468,7 +502,7 @@ class CallService : InCallService() {
             updateRingingAlerts()
             updateNotification(call)
 
-            val fullscreenCalls = preferenceManager.getBoolean(PreferenceManager.KEY_ALWAYS_FULLSCREEN_CALLS, false)
+            val fullscreenCalls = preferenceManager.isAlwaysFullscreenCalls()
             if (call.state != Call.STATE_RINGING || fullscreenCalls) {
                 val intent = Intent(this@CallService, CallActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -483,6 +517,7 @@ class CallService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
+        notificationUpdateJobs.remove(call)?.cancel()
         handledBusyCalls.remove(call)
         call.unregisterCallback(callCallback)
 
@@ -526,11 +561,13 @@ class CallService : InCallService() {
                     launchBiometricCallActivity("ANSWER")
                 } else {
                     callRepository.answerCall()
-                    val intent = Intent(this, CallActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                        putExtra("ANSWERED_FROM_NOTIFICATION", true)
+                    if (isDeviceLocked() || preferenceManager.isOpenCallScreen()) {
+                        val intent = Intent(this, CallActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                            putExtra("ANSWERED_FROM_NOTIFICATION", true)
+                        }
+                        startActivity(intent)
                     }
-                    startActivity(intent)
                 }
             }
             "DECLINE_CALL" -> {
@@ -561,11 +598,15 @@ class CallService : InCallService() {
     override fun onDestroy() {
         super.onDestroy()
 
-        flashNotificationManager.stopFlashing()
+        flashNotificationManager.close() // cancels flash job + internal scope
 
         try {
             unregisterReceiver(screenStateReceiver)
         } catch (_: Exception) {}
+
+        notificationUpdateJobs.values.forEach { it.cancel() }
+        notificationUpdateJobs.clear()
+        handledBusyCalls.clear()
 
         (callRepository as? CallRepositoryImpl)?.unbindService()
         serviceScope.cancel()

@@ -46,6 +46,11 @@
     <string name="add">Προσθήκη</string>
     <string name="use_number">Χρήση αριθμού: %s</string>
     <string name="scroll_to_top">Κύλιση στην κορυφή</string>
+    <string name="details">Λεπτομέρειες</string>
+    <string name="saved">Αποθηκεύτηκε</string>
+    <string name="save_failed">Αποτυχία αποθήκευσης</string>
+    <string name="warning">Προειδοποίηση</string>
+    <string name="edit_number_before_call">Επεξεργασία αριθμού πριν από την κλήση</string>
 
     <!-- Search -->
     <string name="search">Αναζήτηση</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">Συντελεστές</string>
     <string name="development_team">Ομάδα ανάπτυξης</string>
-    <string name="apps_that_inspired_us">Εφαρμογές που μας ενέπνευσαν</string>
+    <string name="origin_and_credits">Προέλευση &amp; ευχαριστίες</string>
 
     <!-- Settings -->
     <string name="settings">Ρυθμίσεις</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">Κατακόρυφο σβήσιμο</string>
     <string name="dialpad_animations">Κινήσεις πληκτρολογίου</string>
     <string name="dialpad_animations_subtitle">Εμφάνιση κινήσεων κατά την πληκτρολόγηση ψηφίων</string>
+    <string name="hide_dialpad_letters">Απόκρυψη γραμμάτων στο πληκτρολόγιο</string>
     <string name="hide_voice_search">Απόκρυψη φωνητικής αναζήτησης</string>
     <string name="hide_voice_search_subtitle">Αποκρύπτει το κουμπί φωνητικής αναζήτησης</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">Αυτόματη εναλλαγή σε μεγάφωνο όταν το τηλέφωνο είναι μακριά από το αυτί και πίσω στο ακουστικό όταν είναι κοντά</string>
     <string name="fullscreen_calls">Κλήσεις πλήρους οθόνης</string>
     <string name="fullscreen_calls_subtitle">Οι εισερχόμενες κλήσεις εμφανίζονται πάντα σε λειτουργία πλήρους οθόνης</string>
+    <string name="fullscreen_calls_off_subtitle">Οι εισερχόμενες κλήσεις εμφανίζονται ως ειδοποίηση όταν είναι δυνατόν</string>
+    <string name="open_call_screen_from_notification">Άνοιγμα οθόνης κλήσης μετά την απάντηση</string>
+    <string name="open_call_screen_from_notification_subtitle">Εμφάνιση της οθόνης κλήσης όταν απαντάτε από ειδοποίηση. Απενεργοποιήστε για να παραμείνετε στην τρέχουσα εφαρμογή</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Ταχεία κλήση</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">Δεν έχει αντιστοιχιστεί</string>
     <string name="settings_speed_dial_no_number">Χωρίς αριθμό</string>
     <string name="settings_speed_dial_open">Άνοιγμα ρυθμίσεων ταχείας κλήσης;</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">Όριο πρόσφατων κλήσεων</string>
+    <string name="settings_call_log_limit_supporting">Περιορίστε τον αριθμό των πρόσφατων καταχωρήσεων αρχείου κλήσεων που φορτώνονται για βελτίωση της ταχύτητας φόρτωσης και της απόδοσης</string>
+    <string name="settings_call_log_limit_100">100 κλήσεις</string>
+    <string name="settings_call_log_limit_250">250 κλήσεις</string>
+    <string name="settings_call_log_limit_500">500 κλήσεις</string>
+    <string name="settings_call_log_limit_1000">1.000 κλήσεις</string>
+    <string name="settings_call_log_limit_unlimited">Απεριόριστο</string>
+    <string name="settings_include_day_of_week">Εμφάνιση ημέρας εβδομάδας στις κεφαλίδες ημερομηνιών</string>
+    <string name="settings_include_day_of_week_supporting">Προσθέτει την ημέρα της εβδομάδας στις κεφαλίδες ημερομηνιών στις πρόσφατες κλήσεις σας</string>
 
     <string name="quick_response">Γρήγορη απάντηση</string>
     <string name="quick_responses">Γρήγορες απαντήσεις</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">Προεπιλεγμένο φόντο κλήσης</string>
     <string name="settings_call_default_background_set">Εμφανίζεται προσαρμοσμένη εικόνα σε κάθε κλήση</string>
     <string name="settings_call_default_background_none">Δεν έχει οριστεί — οι κλήσεις χρησιμοποιούν το θέμα της εφαρμογής</string>
-    <string name="settings_interface_hide_avatar_with_bg">Απόκρυψη εικόνας προφίλ όταν υπάρχει διαθέσιμο φόντο</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Απόκρυψη του άβαταρ του καλούντος στην οθόνη κλήσης όταν είναι ενεργό ένα φόντο κλήσης</string>
+    <string name="settings_interface_hide_avatar_with_bg">Απόκρυψη εικόνας προφίλ με προεπιλεγμένο φόντο</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Τα προσαρμοσμένα φόντα κλήσης κρύβουν πάντα το άβαταρ του καλούντος. Αυτή η ρύθμιση ισχύει μόνο για το προεπιλεγμένο φόντο</string>
+    <string name="calling_card_customize_title">Προσαρμογή</string>
+    <string name="calling_card_next">Επόμενο</string>
+    <string name="calling_card_no_photo">Δεν έχει επιλεγεί φωτογραφία</string>
+    <string name="calling_card_photo_preview">Επιλεγμένη φωτογραφία για την οθόνη κλήσης</string>
+    <string name="calling_card_action_camera">Κάμερα</string>
+    <string name="calling_card_action_gallery">Συλλογή</string>
+    <string name="calling_card_action_google_photos">Google Φωτογραφίες</string>
+    <string name="calling_card_action_remove">Αφαίρεση</string>
+    <string name="calling_card_camera_unavailable">Δεν υπάρχει διαθέσιμη εφαρμογή κάμερας σε αυτήν τη συσκευή.</string>
+    <string name="calling_card_camera_failed">Δεν ήταν δυνατή η αποθήκευση αυτής της φωτογραφίας. Δοκιμάστε ξανά.</string>
+    <string name="calling_card_image_unreadable">Δεν ήταν δυνατό το άνοιγμα αυτής της εικόνας. Επιλέξτε άλλη.</string>
+    <string name="calling_card_google_photos_not_installed">Το Google Φωτογραφίες δεν είναι εγκατεστημένο.</string>
+    <string name="calling_card_google_photos_use_gallery">Χρήση συλλογής</string>
+    <string name="calling_card_color_default">Θέμα</string>
+    <string name="calling_card_style_customized">Προσαρμοσμένη γραμματοσειρά και χρώμα κειμένου</string>
+    <string name="calling_card_font_system">Προεπιλεγμένη</string>
+    <string name="calling_card_overrides_title">Φόντα &amp; στυλ κλήσεων</string>
+    <string name="calling_card_overrides_subtitle">Διαχείριση φόντων και στυλ για επαφές και αριθμούς</string>
+    <string name="calling_card_overrides_numbers">Αριθμοί</string>
+    <string name="calling_card_overrides_empty">Δεν υπάρχουν προσαρμοσμένα φόντα ή στυλ ακόμη</string>
+    <string name="calling_card_override_badge_background">Φόντο</string>
+    <string name="calling_card_override_badge_style">Στυλ</string>
+    <string name="calling_card_override_deleted">Η προσαρμογή αφαιρέθηκε</string>
+    <string name="calling_card_override_saved">Η προσαρμογή αποθηκεύτηκε</string>
+    <string name="calling_card_override_save_failed">Δεν ήταν δυνατή η αποθήκευση του φόντου</string>
+    <string name="calling_card_override_unknown_contact">Επαφή #%1$s</string>
+    <string name="calling_card_sync_warning_message">Η εμφάνιση της οθόνης κλήσης αποθηκεύεται μόνο σε αυτήν την εφαρμογή. Δεν συγχρονίζεται με τις Επαφές Google ή άλλα βιβλία διευθύνσεων, καθώς δεν διαθέτουν αντίστοιχο πεδίο. Οι αλλαγές εδώ επηρεάζουν μόνο τις κλήσεις σε αυτήν την εφαρμογή. Για να μεταφέρετε αυτές τις ρυθμίσεις και τις εικόνες φόντου σε άλλη συσκευή, χρησιμοποιήστε τη «Δημιουργία αντιγράφων ασφαλείας &amp; Επαναφορά».</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Προσθήκη στην αρχική οθόνη</string>
@@ -618,6 +665,9 @@
     <string name="contacts_permission">Απαιτείται άδεια πρόσβασης σε επαφές</string>
     <string name="contacts_permission_description">Για να προβάλετε τις επαφές σας, επιτρέψτε την πρόσβαση στις επαφές.</string>
     <string name="search_contacts_permission_description">Για να αναζητήσετε τις επαφές σας και να αναγνωρίζετε εισερχόμενες κλήσεις, επιτρέψτε την πρόσβαση στις επαφές.</string>
+    <string name="save_local_blocked_by_system">Δεν είναι δυνατή η αποθήκευση τοπικής επαφής: ο προεπιλεγμένος λογαριασμός συστήματος για νέες επαφές έχει οριστεί σε λογαριασμό cloud. Αλλάξτε το στις ρυθμίσεις συστήματος ή επιλέξτε άλλον λογαριασμό.</string>
+    <string name="fsi_banner_title">Οι κλήσεις πλήρους οθόνης είναι περιορισμένες</string>
+    <string name="fsi_banner_message">Οι εισερχόμενες κλήσεις ενδέχεται να μην εμφανίζονται σωστά στην οθόνη κλειδώματος. Επιτρέψτε τις ειδοποιήσεις πλήρους οθόνης ώστε οι κλήσεις να εμφανίζονται σωστά όταν η οθόνη είναι κλειδωμένη.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">Ο προεπιλεγμένος αριθμός τηλεφώνου διαγράφηκε</string>
@@ -701,17 +751,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Δημιουργία αντιγράφων ασφαλείας &amp; Επαναφορά</string>
-    <string name="restoring_backup">Επαναφορά αντιγράφου ασφαλείας…</string>
-    <string name="backup_created">Δημιουργήθηκε αντίγραφο ασφαλείας</string>
-    <string name="backup_created_description">Το αντίγραφο ασφαλείας αποθηκεύτηκε στο: %s</string>
-    <string name="restore_complete">Η επαναφορά ολοκληρώθηκε</string>
-    <string name="restore_complete_description">Τα δεδομένα σας επαναφέρθηκαν με επιτυχία. Παρακαλώ επανεκκινήστε την εφαρμογή.</string>
-    <string name="operation_failed">Η λειτουργία απέτυχε</string>
+    <string name="backup_and_restore_supporting">Αποθηκεύστε τις ρυθμίσεις της εφαρμογής, τα φόντα κλήσεων, τις επαφές και τα αρχεία κλήσεων σε ένα αρχείο</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Δημιουργία αντιγράφου ασφαλείας</string>
-    <string name="create_backup_subtitle">Αποθήκευση ρυθμίσεων εφαρμογής και σημειώσεων κλήσεων</string>
-    <string name="failed_to_create_backup">Αποτυχία δημιουργίας αντιγράφου ασφαλείας</string>
     <string name="restore_backup">Επαναφορά αντιγράφου ασφαλείας</string>
-    <string name="restore_backup_subtitle">Επαναφορά ρυθμίσεων εφαρμογής και σημειώσεων κλήσεων</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Επιλέξτε τα δεδομένα που θα συμπεριληφθούν στο αρχείο αντιγράφου ασφαλείας</string>
+    <string name="backup_settings_supporting">Προτιμήσεις εφαρμογής, συμπεριλαμβανομένων προσαρμοσμένων γραμματοσειρών (η εμφάνιση της οθόνης κλήσης δημιουργείται αντίγραφο ξεχωριστά)</string>
+    <string name="backup_contacts_supporting">Λίστα επαφών συσκευής και τοπικών επαφών</string>
+    <string name="backup_private_contacts_supporting">Ιδιωτικές επαφές που αποθηκεύονται μόνο σε αυτήν την εφαρμογή (όχι στο σύστημα διευθύνσεων)</string>
+    <string name="backup_call_backgrounds_title">Εμφάνιση οθόνης κλήσης</string>
+    <string name="backup_call_backgrounds_supporting">Φόντα και στυλ επαφών (γραμματοσειρά, χρώμα, θόλωση), η προεπιλεγμένη εμφάνιση της οθόνης κλήσης και όλα τα αρχεία εικόνων φόντου</string>
+    <string name="backup_call_logs_supporting">Ιστορικό και αρχεία κλήσεων συσκευής</string>
+    <string name="backup_call_notes_supporting">Σημειώσεις επαφών και γενικές αυτόνομες σημειώσεις</string>
+    <string name="backup_share_button">Κοινοποίηση αντιγράφου</string>
+    <string name="backup_save_button">Αποθήκευση αντιγράφου</string>
+    <string name="backup_auto_backup_title">Αυτόματο αντίγραφο ασφαλείας</string>
+    <string name="backup_auto_backup_enabled">Ενεργό · Προγραμματισμένα αυτόματα αντίγραφα</string>
+    <string name="backup_auto_backup_disabled">Ανενεργό · Ρύθμιση αυτόματων αντιγράφων</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Ρυθμίσεις αυτόματου αντιγράφου ασφαλείας</string>
+    <string name="auto_backup_enabled_supporting">Το αυτόματο αντίγραφο ασφαλείας είναι ενεργό</string>
+    <string name="auto_backup_disabled_supporting">Ενεργοποιήστε για αυτόματη δημιουργία αντιγράφων των δεδομένων σας</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Φάκελος αντιγράφων</string>
+    <string name="auto_backup_folder_none">Δεν έχει επιλεγεί φάκελος</string>
+    <string name="auto_backup_folder_none_hint">Δεν έχει επιλεγεί φάκελος • Πατήστε για επιλογή φακέλου αντιγράφων</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">Τι θα δημιουργείται αντίγραφο</string>
+    <string name="auto_backup_what_summary_none">Δεν έχει επιλεγεί τίποτα</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Αντίγραφο κάθε:</string>
+    <string name="auto_backup_interval_value_label">Τιμή</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Λεπτό</item>
+        <item quantity="other">Λεπτά</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Ώρα</item>
+        <item quantity="other">Ώρες</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">Ημέρα</item>
+        <item quantity="other">Ημέρες</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Αυτόματη διαγραφή αντιγράφων</string>
+    <string name="auto_backup_delete_by_time_title">Αυτόματη διαγραφή αντιγράφων κατά ηλικία</string>
+    <string name="auto_backup_delete_by_time_supporting">Διαγραφή αντιγράφων παλαιότερων από:</string>
+    <string name="auto_backup_delete_amount_label">Ποσότητα</string>
+    <string name="auto_backup_delete_by_count_title">Αυτόματη διαγραφή αντιγράφων κατά πλήθος</string>
+    <string name="auto_backup_delete_by_count_supporting">Μέγιστος αριθμός αντιγράφων προς διατήρηση:</string>
+    <string name="auto_backup_delete_count_label">Πλήθος</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Επιλέξτε ένα αρχείο αντιγράφου ασφαλείας .rphone από τον χώρο αποθήκευσής σας</string>
+    <string name="restore_no_file_selected">Δεν έχει επιλεγεί αρχείο αντιγράφου</string>
+    <string name="restore_tap_to_choose">Πατήστε για να επιλέξετε αρχείο αντιγράφου ασφαλείας προς επαναφορά</string>
+    <string name="restore_tap_to_choose_another">Πατήστε για να επιλέξετε άλλο αρχείο αντιγράφου ασφαλείας προς επαναφορά</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">Επιλέξτε στοιχεία προς επαναφορά από αυτό το αρχείο</string>
+    <string name="restore_not_in_backup">Δεν υπάρχει σε αυτό το αντίγραφο</string>
+    <string name="restore_selected_button">Επαναφορά επιλεγμένων</string>
+    <string name="restore_backup_version">Έκδοση αντιγράφου: %1$d</string>
+    <string name="restore_backup_created_at">Δημιουργήθηκε: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Αυτό το αντίγραφο δημιουργήθηκε από νεότερη έκδοση της εφαρμογής (αντίγραφο v%1$d, εφαρμογή v%2$d). Ορισμένα δεδομένα ενδέχεται να μην επαναφερθούν σωστά.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">Δημιουργία αντιγράφου…</string>
+    <string name="backup_creating_message">Παρακαλώ περιμένετε όσο δημιουργείται το αρχείο αντιγράφου ασφαλείας.</string>
+    <string name="backup_restoring_title">Επαναφορά αντιγράφου…</string>
+    <string name="backup_restoring_message">Παρακαλώ περιμένετε όσο επαναφέρονται τα επιλεγμένα δεδομένα.</string>
+    <string name="backup_success_title">Το αντίγραφο δημιουργήθηκε</string>
+    <string name="backup_success_message">Το αρχείο αντιγράφου ασφαλείας δημιουργήθηκε με επιτυχία:\n%1$s</string>
+    <string name="restore_success_title">Η επαναφορά ολοκληρώθηκε</string>
+    <string name="restore_success_message">Τα δεδομένα και οι ρυθμίσεις σας επαναφέρθηκαν με επιτυχία. Συνιστάται η επανεκκίνηση της εφαρμογής για την εφαρμογή όλων των οπτικών αλλαγών.</string>
+    <string name="backup_error_title">Η λειτουργία απέτυχε</string>
+    <string name="backup_error_save">Αποτυχία αποθήκευσης αντιγράφου</string>
+    <string name="backup_error_create">Αποτυχία δημιουργίας αντιγράφου</string>
+    <string name="backup_error_restore">Η επαναφορά απέτυχε</string>
+    <string name="backup_error_read_file">Αποτυχία ανάγνωσης αρχείου αντιγράφου</string>
+    <string name="backup_error_unknown">Άγνωστο σφάλμα κατά την επαναφορά</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Λειτουργία τσέπης ενεργή</string>

@@ -7,6 +7,8 @@ import android.os.Vibrator
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import android.os.VibratorManager
+import android.provider.CallLog
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ripple
@@ -32,18 +34,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.repeatable
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,15 +78,21 @@ import dev.goodwy.rphone.controller.util.PreferenceManager
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.debugInspectorInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.cardCornerExtraSmall
 import dev.goodwy.rphone.cardSpacedBy
+import dev.goodwy.rphone.controller.util.darken
+import dev.goodwy.rphone.controller.util.formatDate
+import dev.goodwy.rphone.controller.util.launchInternetSearch
+import dev.goodwy.rphone.modal.data.CallLogEntry
 import dev.goodwy.rphone.view.theme.MyColors.cardColor
 import dev.goodwy.rphone.view.theme.MyColors.cardColorSelected
 import dev.goodwy.rphone.view.theme.RillShapeDefaults
@@ -116,6 +141,16 @@ fun RillGroupedCardContainer(
 
 // ─── App Haptics Helper ────────────────────────────────────────────────────────
 
+fun doHapticIfNeed(context: android.content.Context, prefs: PreferenceManager) {
+    if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
+        performAppHaptic(
+            context,
+            prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
+            prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
+        )
+    }
+}
+
 /**
  * strength: "light" | "strong" | "custom"
  * customIntensity: 0f..1f, only used when strength == "custom"
@@ -134,7 +169,7 @@ fun performAppHaptic(
                 durationMs = (10 + customIntensity * 70).toLong().coerceIn(10, 80)
                 amplitude  = (40  + (customIntensity * 215)).toInt().coerceIn(40, 255)
             }
-            else -> { durationMs = 20; amplitude = 80 } // light
+            else -> { durationMs = 2; amplitude = 6 } // light
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = context.getSystemService(VibratorManager::class.java)
@@ -522,6 +557,7 @@ internal fun RillIconBox(
     iconContainerColor: Color?,
     iconBgContainerColor: Color? = null,
     shape: Shape = CircleShape,
+    size: Dp = 44.dp,
     modifier: Modifier = Modifier
 ) {
     var appeared by remember { mutableStateOf(false) }
@@ -544,7 +580,7 @@ internal fun RillIconBox(
 
     Surface(
         modifier = modifier
-            .size(44.dp)
+            .size(size)
             .scale(iconScale)
             .alpha(iconAlpha),
         shape = shape,
@@ -555,7 +591,7 @@ internal fun RillIconBox(
             Icon(
                 icon, null,
                 tint = fgColor,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(size * 0.55f)
             )
         }
     }
@@ -566,6 +602,7 @@ internal fun RillIconBox(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CallLogListItem(
+    log: CallLogEntry,
     headline: String,
     supporting: String? = null,
     leadingIcon: ImageVector? = null,
@@ -579,15 +616,18 @@ fun CallLogListItem(
     onCallClick: () -> Unit,
     onAvatarClick: (() -> Unit)? = null,
     onAvatarLongClick: (() -> Unit)? = null,
+    onAddClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    onShowHistory: () -> Unit,
+    doHaptic: () -> Unit,
     directCall: Boolean,
     isMenuOpen: Boolean = false,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     selectionMode: Boolean = false,
+    showSimLabel: Boolean
 ) {
     val context = LocalContext.current
-    val prefs = koinInject<PreferenceManager>()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -604,6 +644,8 @@ fun CallLogListItem(
         label = "ListItemScale"
     )
 
+    var isExpanded by remember { mutableStateOf(false) }
+
     Surface(
         color = if (isSelected) cardColorSelected else cardColor,
         modifier = modifier
@@ -611,143 +653,307 @@ fun CallLogListItem(
             .scale(scale),
         shadowElevation = 0.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
                     onClick = {
-                        if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                            performAppHaptic(
-                                context,
-                                prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light")
-                                    ?: "light",
-                                prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                            )
-                        }
-                        if (directCall) onCallClick() else onClick()
+                        doHaptic()
+                        if (directCall) onCallClick()
+                        else if (selectionMode) onClick()
+                        else { isExpanded = !isExpanded }
                     },
                     onLongClick = onLongClick
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                ),
         ) {
-            if (selectionMode && isSelected) {
-                var appeared by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { appeared = true }
-                val iconScale by animateFloatAsState(
-                    targetValue = if (appeared) 1f else 0.5f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "iconScale"
-                )
-                val iconAlpha by animateFloatAsState(
-                    targetValue = if (appeared) 1f else 0f,
-                    animationSpec = tween(250),
-                    label = "iconAlpha"
-                )
-                RillAvatar(
-                    name = "",
-                    modifier = Modifier.size(48.dp)
-                        .scale(iconScale)
-                        .alpha(iconAlpha),
-                    icon = Icons.Rounded.Check,
-                    iconContainerColor = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            } else if (avatarName != null || photoUri != null) {
-                RillAvatar(
-                    name = avatarName ?: "",
-                    photoUri = photoUri,
-                    modifier = Modifier.size(48.dp)
-                        .then(
-                            if (onAvatarClick != null)
-                                Modifier.combinedClickable(
-                                    interactionSource = null,
-                                    indication = ripple(bounded = false, radius = 32.dp),
-                                    onClick = onAvatarClick,
-                                    onLongClick = onAvatarLongClick
-                                )
-                            else Modifier
-                        )
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            } else if (leadingIcon != null) {
-                RillIconBox(
-                    icon = leadingIcon,
-                    iconContainerColor = iconContainerColor,
-                    iconBgContainerColor = iconBgContainerColor
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            }
-
-            Column(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(end = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.bodyLarge,
-//                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (supportingIcon != null || supporting != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (supportingIcon != null) {
-                            Icon(
-                                supportingIcon, null,
-                                tint = supportingColor,
-                                modifier = Modifier.size(MaterialTheme.typography.bodyLarge.fontSize.value.dp)
+                if (selectionMode && isSelected) {
+                    var appeared by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { appeared = true }
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (appeared) 1f else 0.5f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "iconScale"
+                    )
+                    val iconAlpha by animateFloatAsState(
+                        targetValue = if (appeared) 1f else 0f,
+                        animationSpec = tween(250),
+                        label = "iconAlpha"
+                    )
+                    RillAvatar(
+                        name = "",
+                        modifier = Modifier.size(48.dp)
+                            .scale(iconScale)
+                            .alpha(iconAlpha),
+                        icon = Icons.Rounded.Check,
+                        iconContainerColor = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                } else if (avatarName != null || photoUri != null) {
+                    RillAvatar(
+                        name = avatarName ?: "",
+                        photoUri = photoUri,
+                        modifier = Modifier.size(48.dp)
+                            .then(
+                                if (onAvatarClick != null)
+                                    Modifier.combinedClickable(
+                                        interactionSource = null,
+                                        indication = ripple(bounded = false, radius = 32.dp),
+                                        onClick = {
+                                            doHaptic()
+                                            onAvatarClick()
+                                        },
+                                        onLongClick = onAvatarLongClick
+                                    )
+                                else Modifier
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                } else if (leadingIcon != null) {
+                    RillIconBox(
+                        icon = leadingIcon,
+                        iconContainerColor = iconContainerColor,
+                        iconBgContainerColor = iconBgContainerColor
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                }
 
-                        if (supporting != null) {
-                            Text(
-                                text = supporting,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = supportingColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = headline,
+                        style = MaterialTheme.typography.bodyLarge,
+                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                        maxLines = if (isExpanded) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.animateContentSize(
+                            animationSpec = spring()
+                        )
+                    )
+                    AnimatedVisibility(
+                        visible = !isExpanded,
+                        enter = expandVertically(
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            expandFrom = Alignment.Bottom
+                        ) + fadeIn(animationSpec = tween(180, delayMillis = 40)),
+                        exit = shrinkVertically(
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            shrinkTowards = Alignment.Bottom
+                        ) + fadeOut(animationSpec = tween(150)),
+                        label = "supportingVisibility"
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (supportingIcon != null) {
+                                Icon(
+                                    supportingIcon, null,
+                                    tint = supportingColor,
+                                    modifier = Modifier.size(MaterialTheme.typography.bodyLarge.fontSize.value.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+
+                            if (supporting != null) {
+                                Text(
+                                    text = supporting,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = supportingColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
+
+                Icon(
+                    imageVector = if (directCall) Icons.Outlined.Info else Icons.Outlined.Phone, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .scale(scaleCall)
+                        .combinedClickable(
+                            interactionSource = interactionSourceCall,
+                            indication = ripple(bounded = false, radius = 28.dp),
+                            onClick = {
+                                doHaptic()
+                                if (directCall) { isExpanded = !isExpanded } else onCallClick()
+                            },
+                            onLongClick = if (!selectionMode) onAvatarLongClick else onLongClick
+                        )
+                )
+                Spacer(modifier = Modifier.width(6.dp))
             }
 
-            Icon(
-                imageVector = if (directCall) Icons.Outlined.Info else Icons.Outlined.Phone, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(28.dp)
-                    .scale(scaleCall)
-                    .combinedClickable(
-                        interactionSource = interactionSourceCall,
-                        indication = ripple(bounded = false, radius = 28.dp),
-                        onClick = {
-                            if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                                performAppHaptic(
-                                    context,
-                                    prefs.getString(
-                                        PreferenceManager.KEY_APP_HAPTICS_STRENGTH,
-                                        "light"
-                                    ) ?: "light",
-                                    prefs.getFloat(
-                                        PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY,
-                                        0.5f
-                                    )
+            AnimatedVisibility(
+                visible = isExpanded && !isSelected,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                val subItems = remember(log) {
+                    log.subLogs.ifEmpty { listOf(log) }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)
+                ) {
+                    subItems.forEach { subLog ->
+                        val subIcon = when (subLog.type) {
+                            CallLog.Calls.INCOMING_TYPE -> Icons.AutoMirrored.Filled.CallReceived
+                            CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade
+                            CallLog.Calls.MISSED_TYPE   -> Icons.AutoMirrored.Filled.CallMissed
+                            CallLog.Calls.REJECTED_TYPE -> Icons.AutoMirrored.Filled.CallMissed
+                            CallLog.Calls.BLOCKED_TYPE  -> Icons.Filled.Block
+                            else                        -> Icons.Default.Call
+                        }
+                        val subColor = when (subLog.type) {
+                            CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        val subTypeLabel = when (subLog.type) {
+                            CallLog.Calls.INCOMING_TYPE -> stringResource(R.string.incoming)
+                            CallLog.Calls.OUTGOING_TYPE -> stringResource(R.string.outgoing)
+                            CallLog.Calls.MISSED_TYPE   -> stringResource(R.string.missed)
+                            CallLog.Calls.REJECTED_TYPE -> stringResource(R.string.rejected)
+                            CallLog.Calls.BLOCKED_TYPE  -> stringResource(R.string.blocked)
+                            else                        -> stringResource(R.string.call)
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 5.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = subIcon,
+                                contentDescription = null,
+                                tint = subColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            val simLabel = if (showSimLabel && subLog.simLabel != null) " • " + subLog.simLabel else ""
+                            Text(
+                                text = simLabel + subTypeLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = subColor
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                text = context.formatDate(subLog.date, true),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (subLog.duration > 0) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "(${android.text.format.DateUtils.formatElapsedTime(subLog.duration)})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
-                            if (directCall) onClick() else onCallClick()
-                        },
-                        onLongClick = if (!selectionMode) onAvatarLongClick else onLongClick
-                    )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    RillExpressiveCard(
+                        shape = MaterialTheme.shapes.large
+                    ) {
+                        TileMoreItem(
+                            headline = stringResource(R.string.details),
+                            leadingIcon = Icons.Outlined.Info,
+                            onClick = {
+                                doHaptic()
+                                onClick()
+                            }
+                        )
+                        TileMoreItem(
+                            headline = stringResource(R.string.show_full_history),
+                            leadingIcon = Icons.Rounded.History,
+                            onClick = onShowHistory
+                        )
+                        TileMoreItem(
+                            headline = stringResource(R.string.lookup),
+                            leadingIcon = Icons.Rounded.TravelExplore,
+                            onClick = {
+                                doHaptic()
+                                context.launchInternetSearch(log.number)
+                            }
+                        )
+                        if (log.contactId == null && onAddClick != null) TileMoreItem(
+                            headline = stringResource(R.string.add_contact),
+                            leadingIcon = Icons.Rounded.PersonAdd,
+                            onClick = onAddClick
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TileMoreItem(
+    headline: String,
+    leadingIcon: ImageVector,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "ListItemScale"
+    )
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(cardCornerExtraSmall),
+        modifier = Modifier
+            .fillMaxWidth()
+            .scale(scale),
+        shadowElevation = 0.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(1f)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    onClick = onClick,
+                )
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RillIconBox(
+                icon = leadingIcon,
+                iconContainerColor = MaterialTheme.colorScheme.onSurface,
+                iconBgContainerColor = MaterialTheme.colorScheme.surface,
             )
             Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                modifier = Modifier.weight(1f),
+                text = headline,
+                style = MaterialTheme.typography.bodyLarge,
+                lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -792,14 +998,7 @@ fun CallLogListItemSimple(
                     interactionSource = interactionSource,
                     indication = ripple(),
                     onClick = {
-                        if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                            performAppHaptic(
-                                context,
-                                prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light")
-                                    ?: "light",
-                                prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                            )
-                        }
+                        doHapticIfNeed(context, prefs)
                         onClick()
                     },
                     onLongClick = onLongClick
@@ -861,11 +1060,50 @@ fun CallLogListItemSimple(
     }
 }
 
+// Heading for Settings
+@Composable
+fun HeadlineText(
+    text: String,
+    maxLines: Int = 2,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+//        fontWeight = FontWeight.SemiBold,
+        maxLines = maxLines,
+        overflow = overflow,
+        modifier = modifier
+    )
+}
+
+// Supporting for Settings
+@Composable
+fun SupportingText(
+    text: String,
+    color: Color? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f),
+        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RillListItem(
     headline: String? = null,
     supporting: String? = null,
+    supportingColor: Color? = null,
     annotated: AnnotatedString? = null,
     leadingIcon: ImageVector? = null,
     shape: Shape = CircleShape,
@@ -912,13 +1150,7 @@ fun RillListItem(
                     interactionSource = interactionSource,
                     indication = ripple(),
                     onClick = {
-                        if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                            performAppHaptic(
-                                context,
-                                prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                                prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                            )
-                        }
+                        doHapticIfNeed(context, prefs)
                         onClick()
                     },
                     onLongClick = onLongClick
@@ -934,7 +1166,10 @@ fun RillListItem(
                         .size(48.dp)
                         .then(
                             if (onAvatarClick != null)
-                                Modifier.combinedClickable(onClick = onAvatarClick)
+                                Modifier.combinedClickable(onClick = {
+                                    doHapticIfNeed(context, prefs)
+                                    onAvatarClick
+                                })
                             else Modifier
                         )
                 )
@@ -968,23 +1203,12 @@ fun RillListItem(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (headline != null) {
-                    Text(
-                        text = headline,
-                        style = MaterialTheme.typography.bodyLarge,
-//                    fontWeight = FontWeight.SemiBold,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    HeadlineText(text = headline)
                 }
                 if (supporting != null) {
-                    Text(
+                    SupportingText(
                         text = supporting,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f),
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-//                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = supportingColor
                     )
                 }
                 if (annotated != null) {
@@ -1036,6 +1260,7 @@ fun RillSwitchListItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val context = LocalContext.current
     val prefs = koinInject<PreferenceManager>()
@@ -1048,14 +1273,9 @@ fun RillSwitchListItem(
     )
 
     Surface(
+        enabled = enabled,
         onClick = {
-            if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                performAppHaptic(
-                    context,
-                    prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                    prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                )
-            }
+            doHapticIfNeed(context, prefs)
             onCheckedChange(!checked)
         },
         shape = RoundedCornerShape(cardCornerExtraSmall),
@@ -1085,32 +1305,26 @@ fun RillSwitchListItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-//                    fontWeight = FontWeight.SemiBold
-                )
+                HeadlineText(text = headline)
                 if (supporting != null) {
-                    Text(
-                        text = supporting,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f)
-                    )
+                    SupportingText(text = supporting)
                 }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
             Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.primary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
+                checked = checked && enabled,
+                onCheckedChange = {
+                    doHapticIfNeed(context, prefs)
+                    onCheckedChange(it)
+                },
+                enabled = enabled,
+//                colors = SwitchDefaults.colors(
+//                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+//                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+//                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+//                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+//                )
             )
         }
     }
@@ -1120,6 +1334,7 @@ fun RillSwitchListItem(
 fun RillSwitchListItem(
     headline: String,
     supporting: String? = null,
+    supportingColor: Color? = null,
     leadingIcon: ImageVector? = null,
     iconContainerColor: Color? = null,
     iconBgContainerColor: Color? = null,
@@ -1127,6 +1342,7 @@ fun RillSwitchListItem(
     onCheckedChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val context = LocalContext.current
     val prefs = koinInject<PreferenceManager>()
@@ -1137,17 +1353,11 @@ fun RillSwitchListItem(
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "SwitchItemScale"
     )
-    val alpha = if (checked) 1f else 0.6f
+//    val alpha = if (checked) 1f else 0.6f
 
     Surface(
         onClick = {
-            if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                performAppHaptic(
-                    context,
-                    prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                    prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                )
-            }
+            doHapticIfNeed(context, prefs)
             onClick()
         },
         shape = RoundedCornerShape(cardCornerExtraSmall),
@@ -1157,7 +1367,7 @@ fun RillSwitchListItem(
             .scale(scale),
         shadowElevation = 0.dp,
         interactionSource = interactionSource,
-        enabled = checked
+        enabled = enabled
     ) {
         Row(
             modifier = Modifier
@@ -1170,7 +1380,7 @@ fun RillSwitchListItem(
                     icon = leadingIcon,
                     iconContainerColor = iconContainerColor,
                     iconBgContainerColor = iconBgContainerColor,
-                    modifier = Modifier.alpha(alpha)
+//                    modifier = Modifier.alpha(alpha)
                 )
                 Spacer(modifier = Modifier.width(16.dp))
             }
@@ -1179,20 +1389,14 @@ fun RillSwitchListItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
+                HeadlineText(
                     text = headline,
-                    style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-//                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.alpha(alpha)
+//                    modifier = Modifier.alpha(alpha)
                 )
                 if (supporting != null) {
-                    Text(
+                    SupportingText(
                         text = supporting,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f),
-                        modifier = Modifier.alpha(alpha)
+                        color = supportingColor
                     )
                 }
             }
@@ -1201,20 +1405,24 @@ fun RillSwitchListItem(
             Icon(
                 Icons.Default.ChevronRight, null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp).alpha(alpha)
+//                modifier = Modifier.size(20.dp).alpha(alpha)
             )
             Spacer(modifier = Modifier.width(6.dp))
             VerticalDivider(thickness = 1.dp, modifier = Modifier.height(38.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange, //onCheckedChange(!checked)
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.primary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
+                checked = checked && enabled,
+                onCheckedChange = {
+                    doHapticIfNeed(context, prefs)
+                    onCheckedChange(it)
+                },
+                enabled = enabled,
+//                colors = SwitchDefaults.colors(
+//                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+//                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+//                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+//                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+//                )
             )
         }
     }
@@ -1249,13 +1457,7 @@ fun RillSelectListItem(
 
     Surface(
         onClick = {
-            if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-                performAppHaptic(
-                    context,
-                    prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                    prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-                )
-            }
+            doHapticIfNeed(context, prefs)
             showSelectionScreen = true
         },
         shape = RoundedCornerShape(cardCornerExtraSmall),
@@ -1285,20 +1487,10 @@ fun RillSelectListItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-//                    fontWeight = FontWeight.SemiBold
-                )
+                HeadlineText(text = headline)
                 val displaySupporting = supporting ?: currentOption
                 if (displaySupporting.isNotBlank()) {
-                    Text(
-                        text = displaySupporting,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.8f)
-                    )
+                    SupportingText(text = displaySupporting)
                 }
             }
 
@@ -1373,11 +1565,8 @@ fun RillSliderListItem(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row {
-                    Text(
+                    HeadlineText(
                         text = headline,
-                        style = MaterialTheme.typography.bodyLarge,
-                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
-//                    fontWeight = FontWeight.SemiBold
                         modifier = Modifier.weight(1f)
                     )
                     Text(
@@ -1523,6 +1712,53 @@ fun RillBlurFab(
             elevation = FloatingActionButtonDefaults.elevation(0.dp),
             modifier = modifier
         ) { content() }
+    }
+}
+
+@Composable
+fun ColorSwatch(
+    color: Color?,
+    label: String?,
+    selected: Boolean,
+    selectedColor: Color = MaterialTheme.colorScheme.primary,
+    onClick: () -> Unit
+) {
+    val borderColor = if (selected) {
+        selectedColor
+    } else {
+        color?.darken() ?: MaterialTheme.colorScheme.outlineVariant
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isPressed || selected) 12.dp else 50.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "ButtonShape"
+    )
+
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(color ?: MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(if (selected) 3.dp else 2.dp, borderColor, RoundedCornerShape(cornerRadius))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick, interactionSource = interactionSource),
+        contentAlignment = Alignment.Center
+    ) {
+        if (color == null) {
+            Text(
+                text = "A",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = label,
+                tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 

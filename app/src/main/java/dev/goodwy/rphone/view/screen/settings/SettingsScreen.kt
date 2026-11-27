@@ -2,12 +2,10 @@ package dev.goodwy.rphone.view.screen.settings
 
 import android.app.Activity
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import android.view.Surface
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CallMerge
 import androidx.compose.material.icons.automirrored.rounded.CallSplit
@@ -33,8 +30,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
@@ -64,10 +60,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.goodwy.rphone.R
-import dev.goodwy.rphone.controller.util.BackupManager
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.getAppVersion
 import dev.goodwy.rphone.view.components.NavigationIcon
@@ -80,6 +74,7 @@ import dev.goodwy.rphone.view.theme.customColors
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.*
+import com.ramcosta.composedestinations.generated.destinations.AutoBackupScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.CallSettingScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dev.goodwy.rphone.BuildConfig
@@ -92,7 +87,9 @@ import dev.goodwy.rphone.controller.ContactsViewModel
 import dev.goodwy.rphone.controller.PurchaseHelper
 import dev.goodwy.rphone.controller.util.ContactUtils.getAccountIcon
 import dev.goodwy.rphone.controller.util.openLink
+import dev.goodwy.rphone.icons.background_replace
 import dev.goodwy.rphone.view.components.Title
+import dev.goodwy.rphone.view.components.doHapticIfNeed
 import dev.goodwy.rphone.view.components.shake
 import dev.goodwy.rphone.view.theme.MyColors.cardColor
 import dev.goodwy.rphone.view.theme.RillMaterialShapes
@@ -107,7 +104,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 object SettingsHolder {
@@ -119,7 +115,6 @@ object SettingsHolder {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>(style = TabTransitionStyle::class)
 @Composable
 fun SettingsScreen(navigator: DestinationsNavigator) {
@@ -170,13 +165,23 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
     }
     var enabledShake by remember { mutableStateOf(false) }
     var showSnackbar   by remember(settingsState) { mutableStateOf(false) }
+    var snackbarJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
-    var backupState       by remember { mutableStateOf<BackupDialogState>(BackupDialogState.Idle) }
+    fun showProSnackbar() {
+        enabledShake = true
+        showSnackbar = true
+        snackbarJob?.cancel()
+        snackbarJob = scope.launch {
+            delay(3000.milliseconds)
+            showSnackbar = false
+        }
+    }
 
     var visible by remember { mutableStateOf(false) }
     var isClosing by remember { mutableStateOf(false) }
 
     fun navigateBack() {
+        if (isClosing) return
         isClosing = true
         scope.launch {
             delay(280.milliseconds)
@@ -197,111 +202,31 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
     )
     LaunchedEffect(Unit) { visible = true }
 
-    // Restore file picker
-    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                backupState = BackupDialogState.Restoring
-                try {
-                    val tmpFile = File(context.cacheDir, "restore_tmp.rphone")
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        tmpFile.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    val ok = BackupManager.restoreBackup(context, tmpFile)
-                    tmpFile.delete()
-                    backupState = if (ok) BackupDialogState.RestoreSuccess else BackupDialogState.Error("Restore failed")
-                } catch (e: Exception) {
-                    backupState = BackupDialogState.Error(e.message ?: "Unknown error")
-                }
-            }
-        }
-    }
-
     // Default dialer
-    val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as android.telecom.TelecomManager
-    var isDefaultDialer by remember { mutableStateOf(telecomManager.defaultDialerPackage == context.packageName) }
-    val defaultDialerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        isDefaultDialer = telecomManager.defaultDialerPackage == context.packageName
-    }
+    val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as? android.telecom.TelecomManager
+    var isDefaultDialer by remember { mutableStateOf(telecomManager?.defaultDialerPackage == context.packageName) }
     val activity = context as? Activity
     DisposableEffect(activity) {
         val lifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME)
-                isDefaultDialer = telecomManager.defaultDialerPackage == context.packageName
+                isDefaultDialer = telecomManager?.defaultDialerPackage == context.packageName
         }
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
 
-    // ── Backup Dialogs ────────────────────────────────────────────────────────
-    when (val state = backupState) {
-        is BackupDialogState.Restoring -> Dialog(onDismissRequest = {}) {
-            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CircularProgressIndicator()
-                    Text(stringResource(R.string.restoring_backup), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-        is BackupDialogState.BackupSuccess -> AlertDialog(onDismissRequest = { backupState = BackupDialogState.Idle }, icon = { Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.customColors.colorDarkGreen) }, title = { Text(stringResource(R.string.backup_created)) }, text = { Text(stringResource(R.string.backup_created_description, state.path)) }, confirmButton = { TextButton(onClick = { backupState = BackupDialogState.Idle }) { Text(stringResource(R.string.ok)) } })
-        is BackupDialogState.RestoreSuccess -> AlertDialog(onDismissRequest = { backupState = BackupDialogState.Idle }, icon = { Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.customColors.colorDarkGreen) }, title = { Text(stringResource(R.string.restore_complete)) }, text = { Text(stringResource(R.string.restore_complete_description)) }, confirmButton = { TextButton(onClick = { backupState = BackupDialogState.Idle }) { Text(stringResource(R.string.ok)) } })
-        is BackupDialogState.Error -> AlertDialog(onDismissRequest = { backupState = BackupDialogState.Idle }, icon = { Icon(Icons.Rounded.Error, null, tint = MaterialTheme.colorScheme.error) }, title = { Text(stringResource(R.string.operation_failed)) }, text = { Text(state.message) }, confirmButton = { TextButton(onClick = { backupState = BackupDialogState.Idle }) { Text(stringResource(R.string.ok)) } })
-        else -> {}
-    }
-
-    // Create backup file picker
-    val failedToCreateBackup = stringResource(R.string.failed_to_create_backup)
-    val createBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                backupState = BackupDialogState.Restoring
-                try {
-                    // 1. Creating a backup in the app cache
-                    val backupFile = BackupManager.createBackup(context)
-
-                    if (backupFile != null) {
-                        // 2. Copy the created file to the user-selected location
-                        context.contentResolver.openOutputStream(uri)?.use { output ->
-                            backupFile.inputStream().use { input -> input.copyTo(output) }
-                        }
-                        backupState = BackupDialogState.BackupSuccess(uri.toString())
-                    } else {
-                        backupState = BackupDialogState.Error(failedToCreateBackup)
-                    }
-
-                    // 3. Delete a temporary file from the cache
-                    backupFile?.delete()
-                } catch (e: Exception) {
-                    backupState = BackupDialogState.Error(e.message ?: "Unknown error")
-                }
-            }
-        }
-    }
-    fun createBackup() {
-        val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
-        val defaultFileName = "RPhone_Backup_$timestamp.rphone"
-        createBackupLauncher.launch(defaultFileName)
-    }
-
-    fun restoreBackup() {
-        restoreLauncher.launch("*/*")
-    }
-
-
     val viewModel: ContactsViewModel = koinActivityViewModel()
-    val trashedContacts by viewModel.trashedContacts.collectAsState()
+    val trashedContacts by viewModel.trashedContacts.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.fetchTrashedContacts()
     }
-    var trashEnabled by remember(settingsState) { mutableStateOf(prefs.isContactsTrashEnabled()) }
 
     // ── Search in Settings ─────────────────────────────────────────────────
     var settingsSearchQuery by remember { mutableStateOf("") }
     val isGPlay = BuildConfig.FLAVOR == "gplay"
     val isFoss = BuildConfig.FLAVOR == "foss"
+    val isAutoBackupOn = prefs.isAutoBackupEnabled()
     val settingsSearchEntries = listOf(
         SettingsSearchEntry(
             headline = stringResource(R.string.interface_settings),
@@ -395,11 +320,28 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
             iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorGreen,
             options = listOf(
                 stringResource(R.string.settings_call_default_background),
+                stringResource(R.string.calling_card_overrides_title),
+                stringResource(R.string.calling_card_overrides_subtitle),
+                stringResource(R.string.calling_card_override_badge_style),
+                stringResource(R.string.calling_card_customize_title),
+                stringResource(R.string.settings_interface_hide_avatar_with_bg),
+                stringResource(R.string.settings_interface_hide_avatar_with_bg_supporting),
                 stringResource(R.string.end_call_button),
                 stringResource(R.string.customize_width),
                 stringResource(R.string.customize_width_subtitle),
             )
         ) { navigator.navigate(CallerUIScreenDestination) },
+        SettingsSearchEntry(
+            headline = stringResource(R.string.calling_card_overrides_title),
+            supporting = stringResource(R.string.calling_card_overrides_subtitle),
+            leadingIcon = background_replace,
+            iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPurple,
+            iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPurple,
+            options = listOf(
+                stringResource(R.string.calling_card_override_badge_style),
+                stringResource(R.string.calling_card_customize_title),
+            )
+        ) { navigator.navigate(CallingCardOverridesScreenDestination) },
         SettingsSearchEntry(
             headline = stringResource(R.string.avatars_settings),
             supporting = stringResource(R.string.avatars_settings_subtitle),
@@ -479,6 +421,9 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                 stringResource(R.string.floating_ongoing_call_subtitle),
                 stringResource(R.string.fullscreen_calls),
                 stringResource(R.string.fullscreen_calls_subtitle),
+                stringResource(R.string.fullscreen_calls_off_subtitle),
+                stringResource(R.string.open_call_screen_from_notification),
+                stringResource(R.string.open_call_screen_from_notification_subtitle),
             )
         ) { navigator.navigate(CallSettingScreenDestination) },
         SettingsSearchEntry(
@@ -613,12 +558,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
             if (isPro || isBlurSupported) {
                 navigator.navigate(CallAnalyticsScreenDestination)
             } else {
-                enabledShake = true
-                showSnackbar = true
-                scope.launch {
-                    delay(3000.milliseconds)
-                    showSnackbar = false
-                }
+                showProSnackbar()
             }
         },
         SettingsSearchEntry(
@@ -701,18 +641,39 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
         ) { navigator.navigate(DonateScreenDestination) },
         SettingsSearchEntry(
             headline = stringResource(R.string.create_backup),
-            supporting = stringResource(R.string.create_backup_subtitle),
+            supporting = stringResource(R.string.backup_and_restore_supporting),
             leadingIcon = Icons.Rounded.Backup,
             iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPink,
             iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPink,
-        ) { createBackup() },
+            options = listOf(
+                stringResource(R.string.backup_and_restore),
+            )
+        ) { navigator.navigate(BackupScreenDestination(initialTab = 0)) },
         SettingsSearchEntry(
             headline = stringResource(R.string.restore_backup),
-            supporting = stringResource(R.string.restore_backup_subtitle),
+            supporting = stringResource(R.string.backup_and_restore_supporting),
             leadingIcon = Icons.Rounded.Restore,
+            iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPink,
+            iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPink,
+            options = listOf(
+                stringResource(R.string.backup_and_restore),
+            )
+        ) { navigator.navigate(BackupScreenDestination(initialTab = 1)) },
+        SettingsSearchEntry(
+            headline = stringResource(R.string.backup_auto_backup_title),
+            supporting = if (isAutoBackupOn) stringResource(R.string.backup_auto_backup_enabled) else stringResource(R.string.backup_auto_backup_disabled),
+            leadingIcon = Icons.Rounded.CloudSync,
             iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPurple,
             iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPurple,
-        ) { restoreBackup() },
+            options = listOf(
+                stringResource(R.string.auto_backup_folder_title),
+                stringResource(R.string.auto_backup_what_title),
+                stringResource(R.string.auto_backup_every_title),
+                stringResource(R.string.auto_backup_delete_section),
+                stringResource(R.string.auto_backup_delete_by_time_title),
+                stringResource(R.string.auto_backup_delete_by_count_title),
+            )
+        ) { navigator.navigate(AutoBackupScreenDestination) },
         SettingsSearchEntry(
             headline = stringResource(R.string.about),
             supporting = "Version $appVersion ($storeName)",
@@ -771,18 +732,26 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
     } else {
         settingsSearchEntries
     }
-    val filteredSettingsResults = if (settingsSearchQuery.isBlank()) emptyList()
-    else settingsSearchEntriesFinal.filter {
-        it.headline.contains(settingsSearchQuery, ignoreCase = true) ||
-                (it.supporting ?: "").contains(settingsSearchQuery, ignoreCase = true) ||
-                it.options.any { option ->
-                    option.contains(settingsSearchQuery, ignoreCase = true)
-                }
+    val filteredSettingsResults = remember(settingsSearchQuery, settingsSearchEntriesFinal) {
+        if (settingsSearchQuery.isBlank()) emptyList()
+        else settingsSearchEntriesFinal.filter {
+            it.headline.contains(settingsSearchQuery, ignoreCase = true) ||
+                    (it.supporting ?: "").contains(settingsSearchQuery, ignoreCase = true) ||
+                    it.options.any { option ->
+                        option.contains(settingsSearchQuery, ignoreCase = true)
+                    }
+        }
     }
 
     // ── Screen ────────────────────────────────────────────────────────────────
-    val rotation =
-        (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.rotation
+    @Suppress("DEPRECATION")
+    val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        @Suppress("UNNECESSARY_SAFE_CALL", "USELESS_ELVIS")
+        (context.display?.rotation ?: Surface.ROTATION_0)
+    } else {
+        (context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager)
+            ?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+    }
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val isRotation90 = rotation == if (isLtr) Surface.ROTATION_90 else Surface.ROTATION_270
     Scaffold(
@@ -817,7 +786,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                 modifier = Modifier
                     .fillMaxSize()
                     .alpha(alpha)
-                    .offset(y = offsetY),
+                    .offset { IntOffset(0, offsetY.roundToPx()) },
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -910,11 +879,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                     }
 
                     item {
-                        Spacer(
-                            modifier = Modifier
-                                .height(80.dp)
-                                .navigationBarsPadding()
-                        )
+                        SettingsBottomPadding(120.dp)
                     }
                 } else {
                     if (!isPro && proCheckDone) {
@@ -1008,12 +973,8 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                                         }
                                     )
                                     val biometricsType =
-                                        remember(prefs.settingsChanged.collectAsStateWithLifecycle().value) {
-                                            prefs.getString(
-                                                PreferenceManager.KEY_BIOMETRICS_TYPE,
-                                                ""
-                                            )
-                                                ?: ""
+                                        remember(settingsState) {
+                                            prefs.getString(PreferenceManager.KEY_BIOMETRICS_TYPE, "") ?: ""
                                         }
                                     val biometricsLabel = when (biometricsType) {
                                         "system" -> stringResource(R.string.system_biometrics)
@@ -1043,12 +1004,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                                             if (isPro || isBlurSupported) {
                                                 navigator.navigate(CallAnalyticsScreenDestination)
                                             } else {
-                                                enabledShake = true
-                                                showSnackbar = true
-                                                scope.launch {
-                                                    delay(3000.milliseconds)
-                                                    showSnackbar = false
-                                                }
+                                                showProSnackbar()
                                             }
                                         }
                                     )
@@ -1080,40 +1036,25 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                         }
                     }
 
-                    // ── Backup & Restore ─────────────────────────────────────────────
-                    item {
-                        RillAnimatedSection(delayMs = 200L) {
-                            Column {
-                                SettingsSectionLabel(stringResource(R.string.backup_and_restore))
-                                RillExpressiveCard {
-                                    RillListItem(
-                                        headline = stringResource(R.string.create_backup),
-                                        supporting = stringResource(R.string.create_backup_subtitle),
-                                        leadingIcon = Icons.Rounded.Backup,
-                                        iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPink,
-                                        iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPink,
-                                        trailingIcon = Icons.Default.ChevronRight,
-                                        onClick = { createBackup() }
-                                    )
-                                    RillListItem(
-                                        headline = stringResource(R.string.restore_backup),
-                                        supporting = stringResource(R.string.restore_backup_subtitle),
-                                        leadingIcon = Icons.Rounded.Restore,
-                                        iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkPink,
-                                        iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorPink,
-                                        trailingIcon = Icons.Default.ChevronRight,
-                                        onClick = { restoreBackup() })
-                                }
-                            }
-                        }
-                    }
-
                     // ── Other ────────────────────────────────────────────────────────
                     item {
                         RillAnimatedSection(delayMs = 240L) {
                             Column {
                                 SettingsSectionLabel(stringResource(R.string.other))
                                 RillExpressiveCard {
+                                    RillListItem(
+                                        headline = stringResource(R.string.backup_and_restore),
+                                        supporting = stringResource(R.string.backup_and_restore_supporting),
+                                        leadingIcon = Icons.Rounded.Backup,
+                                        iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
+                                        iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
+                                        trailingIcon = Icons.Default.ChevronRight,
+                                        onClick = {
+                                            navigator.navigate(
+                                                BackupScreenDestination(initialTab = 0)
+                                            )
+                                        }
+                                    )
                                     if (isPro) {
                                         RillListItem(
                                             headline = stringResource(R.string.support_development),
@@ -1169,6 +1110,8 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                         TextButton(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                             onClick = {
+                                doHapticIfNeed(context, prefs)
+                                snackbarJob?.cancel()
                                 showSnackbar = false
                                 navigator.navigate(DonateScreenDestination)
                             }
@@ -1202,23 +1145,16 @@ private data class SettingsSearchEntry(
     val onClick: () -> Unit
 )
 
-private sealed class BackupDialogState {
-    object Idle : BackupDialogState()
-    object Restoring : BackupDialogState()
-    data class BackupSuccess(val path: String) : BackupDialogState()
-    object RestoreSuccess : BackupDialogState()
-    data class Error(val message: String) : BackupDialogState()
-}
-
 @Composable
 fun SettingsSectionLabel(
     text: String,
-    modifier: Modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
+    modifier: Modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
 ) {
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
         modifier = modifier,
+        style = MaterialTheme.typography.labelLarge,
+        lineHeight = MaterialTheme.typography.labelMedium.lineHeight,
         color = MaterialTheme.colorScheme.primary
     )
 }

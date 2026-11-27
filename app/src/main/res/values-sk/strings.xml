@@ -1,10 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_launcher_name">Telefón</string>
-    <string name="app_name" translatable="false">Rill Phone</string>
-    <string name="call_screen_sim_label" translatable="false">SIM %1$s</string>
-    <string name="label_unknown" translatable="false">Unknown</string>
-    <string name="whatsapp" translatable="false">WhatsApp</string>
-    <string name="telegram" translatable="false">Telegram</string>
 
     <string name="widget_description">Nedávne hovory s rýchlym vytáčaním</string>
     <string name="copy" tools:ignore="PrivateResource">Kopírovať</string>
@@ -51,6 +46,11 @@
     <string name="add">Pridať</string>
     <string name="use_number">Použiť číslo: %s</string>
     <string name="scroll_to_top">Prejsť nahor</string>
+    <string name="details">Podrobnosti</string>
+    <string name="saved">Uložené</string>
+    <string name="save_failed">Uloženie zlyhalo</string>
+    <string name="warning">Upozornenie</string>
+    <string name="edit_number_before_call">Upraviť číslo pred volaním</string>
 
     <!-- Search -->
     <string name="search">Hľadať</string>
@@ -148,7 +148,7 @@
     <!-- Contributors -->
     <string name="contributors">Prispievatelia</string>
     <string name="development_team">Vývojový tím</string>
-    <string name="apps_that_inspired_us">Aplikácie, ktoré nás inšpirovali</string>
+    <string name="origin_and_credits">Pôvod a poďakovanie</string>
 
     <!-- Settings -->
     <string name="settings">Nastavenia</string>
@@ -206,6 +206,7 @@
     <string name="incoming_call_ui_vertical_swipe">Zvislé potiahnutie</string>
     <string name="dialpad_animations">Animácie klávesnice</string>
     <string name="dialpad_animations_subtitle">Zobrazovať animácie pri zadávaní číslic</string>
+    <string name="hide_dialpad_letters">Skryť písmená na klávesnici</string>
     <string name="hide_voice_search">Skryť hlasové vyhľadávanie</string>
     <string name="hide_voice_search_subtitle">Skryje tlačidlo hlasového vyhľadávania</string>
 
@@ -262,6 +263,9 @@
     <string name="auto_speaker_subtitle">Automaticky prepnúť na hlasný reproduktor, keď je telefón ďaleko od ucha, a späť na slúchadlo, keď je blízko</string>
     <string name="fullscreen_calls">Hovory na celú obrazovku</string>
     <string name="fullscreen_calls_subtitle">Prichádzajúce hovory sa vždy zobrazujú na celú obrazovku</string>
+    <string name="fullscreen_calls_off_subtitle">Prichádzajúce hovory sa zobrazujú ako oznámenie, kedykoľvek je to možné</string>
+    <string name="open_call_screen_from_notification">Otvoriť obrazovku hovoru po prijatí</string>
+    <string name="open_call_screen_from_notification_subtitle">Zobraziť obrazovku hovoru pri prijatí z oznámenia. Vypnite, aby ste zostali v aktuálnej aplikácii</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Rýchle vytáčanie</string>
@@ -271,6 +275,17 @@
     <string name="settings_speed_dial_not_assigned">Nepriradené</string>
     <string name="settings_speed_dial_no_number">Žiadne číslo</string>
     <string name="settings_speed_dial_open">Otvoriť nastavenia rýchleho vytáčania?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">Limit nedávnych hovorov</string>
+    <string name="settings_call_log_limit_supporting">Obmedzte počet načítaných nedávnych záznamov protokolu hovorov na zlepšenie rýchlosti načítavania a výkonu</string>
+    <string name="settings_call_log_limit_100">100 hovorov</string>
+    <string name="settings_call_log_limit_250">250 hovorov</string>
+    <string name="settings_call_log_limit_500">500 hovorov</string>
+    <string name="settings_call_log_limit_1000">1 000 hovorov</string>
+    <string name="settings_call_log_limit_unlimited">Neobmedzené</string>
+    <string name="settings_include_day_of_week">Zobraziť deň v týždni v hlavičkách dátumov</string>
+    <string name="settings_include_day_of_week_supporting">Pridá deň v týždni k hlavičkám dátumov vo vašich nedávnych hovoroch</string>
 
     <string name="quick_response">Rýchla odpoveď</string>
     <string name="quick_responses">Rýchle odpovede</string>
@@ -540,8 +555,35 @@
     <string name="settings_call_default_background">Predvolené pozadie hovoru</string>
     <string name="settings_call_default_background_set">Pri každom hovore sa zobrazí vlastný obrázok</string>
     <string name="settings_call_default_background_none">Nenastavené — hovory používajú tému aplikácie</string>
-    <string name="settings_interface_hide_avatar_with_bg">Skryť profilový obrázok, keď je k dispozícii pozadie</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Skryť avatar volajúceho na obrazovke hovoru, keď je aktívny obrázok pozadia hovoru</string>
+    <string name="settings_interface_hide_avatar_with_bg">Skryť profilový obrázok pri predvolenom pozadí</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Vlastné pozadia hovorov vždy skrývajú avatar volajúceho. Toto nastavenie platí iba pre predvolené pozadie</string>
+    <string name="calling_card_customize_title">Prispôsobiť</string>
+    <string name="calling_card_next">Ďalej</string>
+    <string name="calling_card_no_photo">Nie je vybratá žiadna fotografia</string>
+    <string name="calling_card_photo_preview">Vybraná fotografia pre obrazovku hovoru</string>
+    <string name="calling_card_action_camera">Fotoaparát</string>
+    <string name="calling_card_action_gallery">Galéria</string>
+    <string name="calling_card_action_google_photos">Google Fotky</string>
+    <string name="calling_card_action_remove">Odstrániť</string>
+    <string name="calling_card_camera_unavailable">V tomto zariadení nie je dostupná žiadna aplikácia fotoaparátu.</string>
+    <string name="calling_card_camera_failed">Fotografiu sa nepodarilo uložiť. Skúste to znova.</string>
+    <string name="calling_card_image_unreadable">Obrázok sa nepodarilo otvoriť. Vyberte iný.</string>
+    <string name="calling_card_google_photos_not_installed">Google Fotky nie sú nainštalované.</string>
+    <string name="calling_card_google_photos_use_gallery">Použiť galériu</string>
+    <string name="calling_card_color_default">Téma</string>
+    <string name="calling_card_style_customized">Vlastné písmo a farba textu</string>
+    <string name="calling_card_font_system">Predvolené</string>
+    <string name="calling_card_overrides_title">Pozadia a štýly hovorov</string>
+    <string name="calling_card_overrides_subtitle">Správa pozadí a štýlov pre kontakty a čísla</string>
+    <string name="calling_card_overrides_numbers">Čísla</string>
+    <string name="calling_card_overrides_empty">Zatiaľ žiadne vlastné pozadia ani štýly</string>
+    <string name="calling_card_override_badge_background">Pozadie</string>
+    <string name="calling_card_override_badge_style">Štýl</string>
+    <string name="calling_card_override_deleted">Prispôsobenie odstránené</string>
+    <string name="calling_card_override_saved">Prispôsobenie uložené</string>
+    <string name="calling_card_override_save_failed">Pozadie sa nepodarilo uložiť</string>
+    <string name="calling_card_override_unknown_contact">Kontakt #%1$s</string>
+    <string name="calling_card_sync_warning_message">Vzhľad obrazovky hovoru sa ukladá iba v tejto aplikácii. Nesynchronizuje sa s Kontaktmi Google ani inými adresármi, pretože na to nemajú pole. Zmeny tu ovplyvnia iba hovory v tejto aplikácii. Ak chcete tieto nastavenia a obrázky pozadia preniesť do iného zariadenia, použite Zálohovanie a obnovenie.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Pridať na domovskú obrazovku</string>
@@ -630,6 +672,9 @@
     <string name="contacts_permission">Vyžaduje sa povolenie ku kontaktom</string>
     <string name="contacts_permission_description">Ak chcete zobraziť svoje kontakty, povoľte povolenie ku kontaktom.</string>
     <string name="search_contacts_permission_description">Ak chcete vyhľadávať vo svojich kontaktoch a identifikovať prichádzajúce hovory, povoľte povolenie ku kontaktom.</string>
+    <string name="save_local_blocked_by_system">Miestny kontakt nie je možné uložiť: predvolený systémový účet pre nové kontakty je nastavený na cloudový účet. Zmeňte to v nastaveniach systému alebo vyberte iný účet.</string>
+    <string name="fsi_banner_title">Hovory na celú obrazovku sú obmedzené</string>
+    <string name="fsi_banner_message">Prichádzajúce hovory sa na uzamknutej obrazovke nemusia zobrazovať správne. Povoľte oznámenia na celú obrazovku, aby sa hovory pri uzamknutej obrazovke zobrazovali správne.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">Predvolené telefónne číslo vymazané</string>
@@ -713,17 +758,100 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Zálohovanie a obnovenie</string>
-    <string name="restoring_backup">Obnovovanie zálohy…</string>
-    <string name="backup_created">Záloha vytvorená</string>
-    <string name="backup_created_description">Záloha uložená do: %s</string>
-    <string name="restore_complete">Obnovenie dokončené</string>
-    <string name="restore_complete_description">Vaše údaje boli úspešne obnovené. Restartujte prosím aplikáciu.</string>
-    <string name="operation_failed">Operácia zlyhala</string>
+    <string name="backup_and_restore_supporting">Uložte nastavenia aplikácie, pozadia hovorov, kontakty a protokoly hovorov do súboru</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Vytvoriť zálohu</string>
-    <string name="create_backup_subtitle">Uložiť konfiguráciu aplikácie a poznámky k hovorom</string>
-    <string name="failed_to_create_backup">Zálohu sa nepodarilo vytvoriť</string>
     <string name="restore_backup">Obnoviť zálohu</string>
-    <string name="restore_backup_subtitle">Obnoviť konfiguráciu aplikácie a poznámky k hovorom</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Vyberte údaje, ktoré chcete zahrnúť do súboru zálohy</string>
+    <string name="backup_settings_supporting">Predvoľby aplikácie vrátane vlastných písiem (vzhľad obrazovky hovoru sa zálohuje samostatne)</string>
+    <string name="backup_contacts_supporting">Zoznam kontaktov zariadenia a miestnych kontaktov</string>
+    <string name="backup_private_contacts_supporting">Súkromné kontakty uložené iba v tejto aplikácii (nie v systémovom adresári)</string>
+    <string name="backup_call_backgrounds_title">Vzhľad obrazovky hovoru</string>
+    <string name="backup_call_backgrounds_supporting">Pozadia a štýly kontaktov (písmo, farba, rozostrenie), predvolený vzhľad obrazovky hovoru a všetky súbory obrázkov pozadia</string>
+    <string name="backup_call_logs_supporting">História a protokoly hovorov zariadenia</string>
+    <string name="backup_call_notes_supporting">Poznámky ku kontaktom a všeobecné samostatné poznámky</string>
+    <string name="backup_share_button">Zdieľať zálohu</string>
+    <string name="backup_save_button">Uložiť zálohu</string>
+    <string name="backup_auto_backup_title">Automatická záloha</string>
+    <string name="backup_auto_backup_enabled">Zapnuté · Automatické zálohy naplánované</string>
+    <string name="backup_auto_backup_disabled">Vypnuté · Nastaviť automatické zálohy</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Nastavenia automatickej zálohy</string>
+    <string name="auto_backup_enabled_supporting">Automatická záloha je zapnutá</string>
+    <string name="auto_backup_disabled_supporting">Zapnite na automatické vytváranie záloh vašich údajov</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Priečinok záloh</string>
+    <string name="auto_backup_folder_none">Nie je vybraný žiadny priečinok</string>
+    <string name="auto_backup_folder_none_hint">Nie je vybraný žiadny priečinok • Klepnutím vyberte priečinok záloh</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">Čo zálohovať</string>
+    <string name="auto_backup_what_summary_none">Nič nevybraté</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Zálohovať každých:</string>
+    <string name="auto_backup_interval_value_label">Hodnota</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Minúta</item>
+        <item quantity="few">Minúty</item>
+        <item quantity="many">Minúty</item>
+        <item quantity="other">Minút</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Hodina</item>
+        <item quantity="few">Hodiny</item>
+        <item quantity="many">Hodiny</item>
+        <item quantity="other">Hodín</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">Deň</item>
+        <item quantity="few">Dni</item>
+        <item quantity="many">Dňa</item>
+        <item quantity="other">Dní</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Automatické mazanie záloh</string>
+    <string name="auto_backup_delete_by_time_title">Automaticky mazať zálohy podľa veku</string>
+    <string name="auto_backup_delete_by_time_supporting">Mazať zálohy staršie ako:</string>
+    <string name="auto_backup_delete_amount_label">Množstvo</string>
+    <string name="auto_backup_delete_by_count_title">Automaticky mazať zálohy podľa počtu</string>
+    <string name="auto_backup_delete_by_count_supporting">Maximálny počet záloh na uchovanie:</string>
+    <string name="auto_backup_delete_count_label">Počet</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Vyberte súbor zálohy .rphone z úložiska</string>
+    <string name="restore_no_file_selected">Nie je vybratý žiadny súbor zálohy</string>
+    <string name="restore_tap_to_choose">Klepnite na výber súboru zálohy na obnovenie</string>
+    <string name="restore_tap_to_choose_another">Klepnite na výber iného súboru zálohy na obnovenie</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">Vyberte položky na obnovenie z tohto súboru</string>
+    <string name="restore_not_in_backup">V tejto zálohe nie je</string>
+    <string name="restore_selected_button">Obnoviť vybrané</string>
+    <string name="restore_backup_version">Verzia zálohy: %1$d</string>
+    <string name="restore_backup_created_at">Vytvorené: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Táto záloha bola vytvorená novšou verziou aplikácie (záloha v%1$d, aplikácia v%2$d). Niektoré údaje nemusia byť obnovené správne.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">Vytváranie zálohy…</string>
+    <string name="backup_creating_message">Počkajte prosím, kým sa vytvorí archív zálohy.</string>
+    <string name="backup_restoring_title">Obnovovanie zálohy…</string>
+    <string name="backup_restoring_message">Počkajte prosím, kým sa obnovia vybrané údaje.</string>
+    <string name="backup_success_title">Záloha vytvorená</string>
+    <string name="backup_success_message">Váš súbor zálohy bol úspešne vytvorený:\n%1$s</string>
+    <string name="restore_success_title">Obnovenie dokončené</string>
+    <string name="restore_success_message">Vaše údaje a nastavenia boli úspešne obnovené. Odporúča sa restartovať aplikáciu, aby sa použili všetky vizuálne zmeny.</string>
+    <string name="backup_error_title">Operácia zlyhala</string>
+    <string name="backup_error_save">Nepodarilo sa uložiť zálohu</string>
+    <string name="backup_error_create">Nepodarilo sa vytvoriť zálohu</string>
+    <string name="backup_error_restore">Obnovenie zlyhalo</string>
+    <string name="backup_error_read_file">Nepodarilo sa prečítať súbor zálohy</string>
+    <string name="backup_error_unknown">Neznáma chyba počas obnovovania</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Vreckový režim aktívny</string>

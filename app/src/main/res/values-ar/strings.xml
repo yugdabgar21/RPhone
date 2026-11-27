@@ -47,6 +47,11 @@
     <string name="add">إضافة</string>
     <string name="use_number">استخدام الرقم: %s</string>
     <string name="scroll_to_top">التمرير إلى الأعلى</string>
+    <string name="details">التفاصيل</string>
+    <string name="saved">تم الحفظ</string>
+    <string name="save_failed">فشل الحفظ</string>
+    <string name="warning">تحذير</string>
+    <string name="edit_number_before_call">تعديل الرقم قبل الاتصال</string>
 
     <!-- Search -->
     <string name="search">بحث</string>
@@ -145,7 +150,7 @@
     <!-- Contributors -->
     <string name="contributors">المساهمون</string>
     <string name="development_team">فريق التطوير</string>
-    <string name="apps_that_inspired_us">التطبيقات التي ألهمتنا</string>
+    <string name="origin_and_credits">الأصل والشكر</string>
 
     <!-- Settings -->
     <string name="settings">الإعدادات</string>
@@ -203,6 +208,7 @@
     <string name="incoming_call_ui_vertical_swipe">السحب العمودي</string>
     <string name="dialpad_animations">رسوم متحركة للوحة المفاتيح</string>
     <string name="dialpad_animations_subtitle">إظهار الرسوم المتحركة عند كتابة الأرقام</string>
+    <string name="hide_dialpad_letters">إخفاء الحروف على لوحة المفاتيح</string>
     <string name="hide_voice_search">إخفاء البحث الصوتي</string>
     <string name="hide_voice_search_subtitle">يخفي زر البحث الصوتي</string>
 
@@ -259,6 +265,9 @@
     <string name="auto_speaker_subtitle">التبديل تلقائيًا إلى مكبر الصوت عندما يكون الهاتف بعيدًا عن الأذن، والعودة إلى سماعة الأذن عندما يكون قريبًا</string>
     <string name="fullscreen_calls">مكالمات ملء الشاشة</string>
     <string name="fullscreen_calls_subtitle">يتم دائمًا عرض المكالمات الواردة في وضع ملء الشاشة</string>
+    <string name="fullscreen_calls_off_subtitle">تظهر المكالمات الواردة كإشعار كلما أمكن ذلك</string>
+    <string name="open_call_screen_from_notification">فتح شاشة المكالمة بعد الرد</string>
+    <string name="open_call_screen_from_notification_subtitle">إظهار شاشة المكالمة عند الرد من إشعار. أوقف هذا الخيار للبقاء في التطبيق الحالي</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">الاتصال السريع</string>
@@ -268,6 +277,17 @@
     <string name="settings_speed_dial_not_assigned">غير معيَّن</string>
     <string name="settings_speed_dial_no_number">لا يوجد رقم</string>
     <string name="settings_speed_dial_open">فتح إعدادات الاتصال السريع؟</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">حد المكالمات الأخيرة</string>
+    <string name="settings_call_log_limit_supporting">حدد عدد إدخالات سجل المكالمات الأخيرة التي يتم تحميلها لتحسين سرعة التحميل والأداء</string>
+    <string name="settings_call_log_limit_100">100 مكالمة</string>
+    <string name="settings_call_log_limit_250">250 مكالمة</string>
+    <string name="settings_call_log_limit_500">500 مكالمة</string>
+    <string name="settings_call_log_limit_1000">1,000 مكالمة</string>
+    <string name="settings_call_log_limit_unlimited">غير محدود</string>
+    <string name="settings_include_day_of_week">إظهار يوم الأسبوع في رؤوس التواريخ</string>
+    <string name="settings_include_day_of_week_supporting">يضيف يوم الأسبوع إلى رؤوس التواريخ في مكالماتك الأخيرة</string>
 
     <string name="quick_response">رد سريع</string>
     <string name="quick_responses">الردود السريعة</string>
@@ -535,8 +555,35 @@
     <string name="settings_call_default_background">خلفية المكالمة الافتراضية</string>
     <string name="settings_call_default_background_set">يتم عرض صورة مخصصة في كل مكالمة</string>
     <string name="settings_call_default_background_none">غير محددة — تستخدم المكالمات سمة التطبيق</string>
-    <string name="settings_interface_hide_avatar_with_bg">إخفاء صورة الملف الشخصي عند توفر خلفية</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">إخفاء صورة المتصل على شاشة المكالمة عند تفعيل خلفية المكالمة</string>
+    <string name="settings_interface_hide_avatar_with_bg">إخفاء صورة الملف الشخصي مع الخلفية الافتراضية</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">خلفيات المكالمات المخصصة تخفي دائمًا صورة المتصل. ينطبق هذا الإعداد على الخلفية الافتراضية فقط</string>
+    <string name="calling_card_customize_title">تخصيص</string>
+    <string name="calling_card_next">التالي</string>
+    <string name="calling_card_no_photo">لم يتم اختيار صورة</string>
+    <string name="calling_card_photo_preview">الصورة المختارة لشاشة المكالمة</string>
+    <string name="calling_card_action_camera">الكاميرا</string>
+    <string name="calling_card_action_gallery">المعرض</string>
+    <string name="calling_card_action_google_photos">صور Google</string>
+    <string name="calling_card_action_remove">إزالة</string>
+    <string name="calling_card_camera_unavailable">لا يوجد تطبيق كاميرا متاح على هذا الجهاز.</string>
+    <string name="calling_card_camera_failed">تعذر حفظ هذه الصورة. حاول مرة أخرى.</string>
+    <string name="calling_card_image_unreadable">تعذر فتح هذه الصورة. اختر صورة أخرى.</string>
+    <string name="calling_card_google_photos_not_installed">صور Google غير مثبتة.</string>
+    <string name="calling_card_google_photos_use_gallery">استخدام المعرض</string>
+    <string name="calling_card_color_default">السمة</string>
+    <string name="calling_card_style_customized">خط ولون نص مخصصان</string>
+    <string name="calling_card_font_system">افتراضي</string>
+    <string name="calling_card_overrides_title">خلفيات وأنماط المكالمات</string>
+    <string name="calling_card_overrides_subtitle">إدارة الخلفيات والأنماط لجهات الاتصال والأرقام</string>
+    <string name="calling_card_overrides_numbers">الأرقام</string>
+    <string name="calling_card_overrides_empty">لا توجد خلفيات أو أنماط مخصصة بعد</string>
+    <string name="calling_card_override_badge_background">الخلفية</string>
+    <string name="calling_card_override_badge_style">النمط</string>
+    <string name="calling_card_override_deleted">تمت إزالة التخصيص</string>
+    <string name="calling_card_override_saved">تم حفظ التخصيص</string>
+    <string name="calling_card_override_save_failed">تعذر حفظ الخلفية</string>
+    <string name="calling_card_override_unknown_contact">جهة الاتصال #%1$s</string>
+    <string name="calling_card_sync_warning_message">يتم تخزين مظهر شاشة المكالمة في هذا التطبيق فقط. لا تتم مزامنته مع جهات اتصال Google أو دفاتر العناوين الأخرى، لأنها لا تحتوي على حقل لذلك. التغييرات هنا تؤثر فقط على المكالمات في هذا التطبيق. لنقل هذه الإعدادات وصور الخلفية إلى جهاز آخر، استخدم النسخ الاحتياطي والاستعادة.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">إضافة إلى الشاشة الرئيسية</string>
@@ -631,6 +678,9 @@
     <string name="contacts_permission">إذن جهات الاتصال مطلوب</string>
     <string name="contacts_permission_description">لعرض جهات الاتصال الخاصة بك، اسمح بإذن جهات الاتصال.</string>
     <string name="search_contacts_permission_description">للبحث في جهات الاتصال الخاصة بك وتحديد المكالمات الواردة، اسمح بإذن جهات الاتصال.</string>
+    <string name="save_local_blocked_by_system">لا يمكن حفظ جهة اتصال محلية: الحساب الافتراضي للنظام لجهات الاتصال الجديدة مضبوط على حساب سحابي. غيّره في إعدادات النظام أو اختر حسابًا آخر.</string>
+    <string name="fsi_banner_title">المكالمات بملء الشاشة محدودة</string>
+    <string name="fsi_banner_message">قد لا تظهر المكالمات الواردة بشكل صحيح على شاشة القفل. اسمح بالإشعارات بملء الشاشة لتظهر المكالمات بشكل صحيح عندما تكون الشاشة مقفلة.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">تم مسح رقم الهاتف الافتراضي</string>
@@ -714,17 +764,103 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">النسخ الاحتياطي والاستعادة</string>
-    <string name="restoring_backup">جاري استعادة النسخ الاحتياطي…</string>
-    <string name="backup_created">تم إنشاء النسخ الاحتياطي</string>
-    <string name="backup_created_description">تم حفظ النسخ الاحتياطي في: %s</string>
-    <string name="restore_complete">اكتملت الاستعادة</string>
-    <string name="restore_complete_description">تم استعادة بياناتك بنجاح. يرجى إعادة تشغيل التطبيق.</string>
-    <string name="operation_failed">فشلت العملية</string>
+    <string name="backup_and_restore_supporting">احفظ إعدادات التطبيق وخلفيات المكالمات وجهات الاتصال وسجلات المكالمات في ملف</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">إنشاء نسخ احتياطي</string>
-    <string name="create_backup_subtitle">حفظ تكوين التطبيق وملاحظات المكالمات</string>
-    <string name="failed_to_create_backup">فشل إنشاء النسخ الاحتياطي</string>
-    <string name="restore_backup">استعادة النسخ الاحتياطي</string>
-    <string name="restore_backup_subtitle">استعادة تكوين التطبيق وملاحظات المكالمات</string>
+    <string name="restore_backup">استعادة نسخ احتياطي</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">حدد البيانات التي تريد تضمينها في ملف النسخ الاحتياطي</string>
+    <string name="backup_settings_supporting">تفضيلات التطبيق، بما في ذلك الخطوط المخصصة (يتم نسخ مظهر شاشة المكالمة بشكل منفصل)</string>
+    <string name="backup_contacts_supporting">قائمة جهات اتصال الجهاز والمحلية</string>
+    <string name="backup_private_contacts_supporting">جهات اتصال خاصة مخزنة فقط في هذا التطبيق (وليس في دفتر عناوين النظام)</string>
+    <string name="backup_call_backgrounds_title">مظهر شاشة المكالمة</string>
+    <string name="backup_call_backgrounds_supporting">خلفيات وأنماط جهات الاتصال (الخط، اللون، التمويه)، والمظهر الافتراضي لشاشة المكالمة، وجميع ملفات صور الخلفية</string>
+    <string name="backup_call_logs_supporting">سجل مكالمات الجهاز والسجلات</string>
+    <string name="backup_call_notes_supporting">ملاحظات جهات الاتصال والملاحظات المستقلة العامة</string>
+    <string name="backup_share_button">مشاركة النسخة</string>
+    <string name="backup_save_button">حفظ النسخة</string>
+    <string name="backup_auto_backup_title">نسخ احتياطي تلقائي</string>
+    <string name="backup_auto_backup_enabled">ممكّن · النسخ الاحتياطية التلقائية مجدولة</string>
+    <string name="backup_auto_backup_disabled">معطّل · تكوين النسخ الاحتياطية التلقائية</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">إعدادات النسخ الاحتياطي التلقائي</string>
+    <string name="auto_backup_enabled_supporting">النسخ الاحتياطي التلقائي مفعّل</string>
+    <string name="auto_backup_disabled_supporting">فعّل لإنشاء نسخ احتياطية تلقائية لبياناتك</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">مجلد النسخ الاحتياطي</string>
+    <string name="auto_backup_folder_none">لم يتم اختيار مجلد</string>
+    <string name="auto_backup_folder_none_hint">لم يتم اختيار مجلد • اضغط لاختيار مجلد النسخ الاحتياطي</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">ما الذي سيتم نسخه احتياطيًا</string>
+    <string name="auto_backup_what_summary_none">لم يتم اختيار شيء</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">نسخ احتياطي كل:</string>
+    <string name="auto_backup_interval_value_label">القيمة</string>
+    <plurals name="auto_backup_unit_minutes" tools:ignore="MissingQuantity">
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">دقائق</item>
+        <item quantity="many">دقيقة</item>
+        <item quantity="other">دقيقة</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours" tools:ignore="MissingQuantity">
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">ساعات</item>
+        <item quantity="many">ساعة</item>
+        <item quantity="other">ساعة</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days" tools:ignore="MissingQuantity">
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">أيام</item>
+        <item quantity="many">يومًا</item>
+        <item quantity="other">يوم</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">الحذف التلقائي للنسخ الاحتياطية</string>
+    <string name="auto_backup_delete_by_time_title">حذف النسخ الاحتياطية تلقائيًا حسب العمر</string>
+    <string name="auto_backup_delete_by_time_supporting">حذف النسخ الأقدم من:</string>
+    <string name="auto_backup_delete_amount_label">الكمية</string>
+    <string name="auto_backup_delete_by_count_title">حذف النسخ الاحتياطية تلقائيًا حسب العدد</string>
+    <string name="auto_backup_delete_by_count_supporting">الحد الأقصى لعدد النسخ المراد الاحتفاظ بها:</string>
+    <string name="auto_backup_delete_count_label">العدد</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">اختر ملف نسخ احتياطي .rphone من مساحة التخزين</string>
+    <string name="restore_no_file_selected">لم يتم اختيار ملف نسخ احتياطي</string>
+    <string name="restore_tap_to_choose">اضغط لاختيار ملف نسخ احتياطي لاستعادته</string>
+    <string name="restore_tap_to_choose_another">اضغط لاختيار ملف نسخ احتياطي آخر لاستعادته</string>
+    <string name="restore_file_size">%1$d كيلوبايت</string>
+    <string name="restore_select_items_hint">حدد العناصر المراد استعادتها من هذا الملف</string>
+    <string name="restore_not_in_backup">غير موجود في هذه النسخة</string>
+    <string name="restore_selected_button">استعادة المحدد</string>
+    <string name="restore_backup_version">إصدار النسخة: %1$d</string>
+    <string name="restore_backup_created_at">أُنشئت: %1$s</string>
+    <string name="restore_backup_newer_version_warning">تم إنشاء هذا النسخ الاحتياطي بواسطة إصدار أحدث من التطبيق (النسخة v%1$d، التطبيق v%2$d). قد لا تتم استعادة بعض البيانات بشكل صحيح.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">جارٍ إنشاء النسخة الاحتياطية…</string>
+    <string name="backup_creating_message">يرجى الانتظار بينما يتم إنشاء أرشيف النسخة الاحتياطية.</string>
+    <string name="backup_restoring_title">جارٍ استعادة النسخة الاحتياطية…</string>
+    <string name="backup_restoring_message">يرجى الانتظار بينما تتم استعادة بياناتك المحددة.</string>
+    <string name="backup_success_title">تم إنشاء النسخة</string>
+    <string name="backup_success_message">تم إنشاء ملف النسخة الاحتياطية بنجاح:\n%1$s</string>
+    <string name="restore_success_title">اكتملت الاستعادة</string>
+    <string name="restore_success_message">تمت استعادة بياناتك وإعداداتك بنجاح. يُوصى بإعادة تشغيل التطبيق لتطبيق جميع التغييرات المرئية.</string>
+    <string name="backup_error_title">فشلت العملية</string>
+    <string name="backup_error_save">فشل حفظ النسخة</string>
+    <string name="backup_error_create">فشل إنشاء النسخة</string>
+    <string name="backup_error_restore">فشلت الاستعادة</string>
+    <string name="backup_error_read_file">فشل قراءة ملف النسخة</string>
+    <string name="backup_error_unknown">خطأ غير معروف أثناء الاستعادة</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">وضع الجيب نشط</string>

@@ -1,9 +1,8 @@
+// Based on RivoPhoneApp by user-grinch (© 2025-2026 RivoPhone Project / user-grinch), GPL-3.0.
+// Modified by Goodwy on 2026-11-12.
 package dev.goodwy.rphone.view.components
 
-import android.Manifest
 import android.content.Intent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -70,29 +69,30 @@ fun rememberMessageLauncher(): MessageLauncher {
             messengers
         }
 
-        if (apps.size > 1) RillSelectionDialog(
-            onDismissRequest = { showAppPicker = false },
-            title = stringResource(R.string.message),
-            items = apps,
-            itemLabel = { it.name },
-            onItemSelected = { app ->
-                showAppPicker = false
-                if (app.id == "sms") {
-                    performSMS(pendingNumber)
-                } else {
-                    app.action(context, pendingNumber)
-                }
-            },
-            icon = ImageVector.vectorResource(R.drawable.ic_message_filled),
-            itemIcon = { app ->
-                app.iconRes.let { ImageVector.vectorResource(it) }
-            },
-            itemSupporting = { app -> app.packageName },
-            isSettings = false
-        )
-        else apps.first().let { app ->
-            app.action(context, pendingNumber)
+        if (apps.size > 1) {
+            RillSelectionDialog(
+                onDismissRequest = { showAppPicker = false },
+                title = stringResource(R.string.message),
+                items = apps,
+                itemLabel = { it.name },
+                onItemSelected = { app ->
+                    showAppPicker = false
+                    if (app.id == "sms") {
+                        performSMS(pendingNumber)
+                    } else {
+                        app.action(context, pendingNumber)
+                    }
+                },
+                icon = ImageVector.vectorResource(R.drawable.ic_message_filled),
+                itemIcon = { app ->
+                    app.iconRes.let { ImageVector.vectorResource(it) }
+                },
+                itemSupporting = { app -> app.packageName },
+                isSettings = false
+            )
+        } else {
             showAppPicker = false
+            performSMS(pendingNumber)
         }
     }
 

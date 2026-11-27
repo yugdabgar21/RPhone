@@ -17,13 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.rounded.AdUnits
 import androidx.compose.material.icons.rounded.CropFree
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PictureInPicture
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.SettingsPhone
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.SpatialTracking
-import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.VideogameAsset
+import androidx.compose.material.icons.rounded.VideogameAssetOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -54,6 +57,7 @@ import androidx.core.net.toUri
 import com.ramcosta.composedestinations.generated.destinations.QuickResponsesScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.SpeedDialScreenDestination
 import dev.goodwy.rphone.view.components.RillSelectListItem
+import dev.goodwy.rphone.view.components.RillSettingsAnimatedVisibility
 import dev.goodwy.rphone.view.components.Title
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,8 +73,10 @@ fun CallSettingScreen(navigator: DestinationsNavigator) {
     var floatingCall by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_FLOATING_CALL, false)) }
     var autoSpeaker by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_AUTO_SPEAKER, false)) }
     var defaultSim by remember(settingsState) { mutableStateOf(prefs.getInt(PreferenceManager.KEY_DEFAULT_SIM, prefs.getDefaultSimIndexDefault())) }
-    var fullscreenCalls by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_ALWAYS_FULLSCREEN_CALLS, false)) }
+    var fullscreenCalls by remember(settingsState) { mutableStateOf(prefs.isAlwaysFullscreenCalls()) }
+    var openCallScreen by remember(settingsState) { mutableStateOf(prefs.isOpenCallScreen()) }
     var speedDial by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_SPEED_DIAL, true)) }
+    var callLogLimit by remember(settingsState) { mutableStateOf(prefs.getCallLogLimit()) }
 
     val defaultBusyMsg = stringResource(R.string.busy_mode_default_message)
     var busyMode by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_BUSY_MODE_ENABLED, false)) }
@@ -145,6 +151,25 @@ fun CallSettingScreen(navigator: DestinationsNavigator) {
                             trailingIcon = Icons.Default.ChevronRight,
                             onClick = { navigator.navigate(SpeedDialScreenDestination) }
                         )
+                        RillSelectListItem(
+                            headline = stringResource(R.string.settings_call_log_limit),
+                            supporting = stringResource(R.string.settings_call_log_limit_supporting),
+                            leadingIcon = Icons.Rounded.History,
+                            iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkBlue,
+                            iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorBlue,
+                            options = listOf(
+                                stringResource(R.string.settings_call_log_limit_100) to 100,
+                                stringResource(R.string.settings_call_log_limit_250) to 250,
+                                stringResource(R.string.settings_call_log_limit_500) to 500,
+                                stringResource(R.string.settings_call_log_limit_1000) to 1000,
+                                stringResource(R.string.settings_call_log_limit_unlimited) to 0
+                            ),
+                            selectedValue = callLogLimit,
+                            onValueChange = {
+                                callLogLimit = it
+                                prefs.setCallLogLimit(it)
+                            }
+                        )
                     }
                 }
             }
@@ -211,16 +236,31 @@ fun CallSettingScreen(navigator: DestinationsNavigator) {
                         RillExpressiveCard {
                             RillSwitchListItem(
                                 headline   = stringResource(R.string.fullscreen_calls),
-                                supporting = stringResource(R.string.fullscreen_calls_subtitle),
-                                leadingIcon = Icons.Rounded.CropFree,
+                                supporting = if (fullscreenCalls) stringResource(R.string.fullscreen_calls_subtitle) else stringResource(R.string.fullscreen_calls_off_subtitle),
+                                leadingIcon = if (fullscreenCalls) Icons.Rounded.CropFree else Icons.Rounded.AdUnits,
                                 iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkBlue,
                                 iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorBlue,
                                 checked = fullscreenCalls,
                                 onCheckedChange = {
                                     fullscreenCalls = it
-                                    prefs.setBoolean(PreferenceManager.KEY_ALWAYS_FULLSCREEN_CALLS, it)
+                                    prefs.setAlwaysFullscreenCalls(it)
                                 }
                             )
+
+                            RillSettingsAnimatedVisibility(visible = !fullscreenCalls) {
+                                RillSwitchListItem(
+                                    headline   = stringResource(R.string.open_call_screen_from_notification),
+                                    supporting = stringResource(R.string.open_call_screen_from_notification_subtitle),
+                                    leadingIcon = if (openCallScreen) Icons.Rounded.VideogameAssetOff else Icons.Rounded.VideogameAsset,
+                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkBlue,
+                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorBlue,
+                                    checked = openCallScreen,
+                                    onCheckedChange = {
+                                        openCallScreen = it
+                                        prefs.setOpenCallScreen(it)
+                                    }
+                                )
+                            }
                             RillSwitchListItem(
                                 headline   = stringResource(R.string.pocket_mode_prevention),
                                 supporting = stringResource(R.string.pocket_mode_prevention_subtitle),
@@ -254,7 +294,8 @@ fun CallSettingScreen(navigator: DestinationsNavigator) {
                                     }
                                 }
                             )
-                            if (busyMode) {
+
+                            RillSettingsAnimatedVisibility(visible = busyMode) {
                                 RillSwitchListItem(
                                     headline = stringResource(R.string.busy_mode_message),
                                     supporting = busyMessage.ifEmpty { defaultBusyMsg },

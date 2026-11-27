@@ -46,6 +46,11 @@
     <string name="add">जोड़ें</string>
     <string name="use_number">नंबर का उपयोग करें: %s</string>
     <string name="scroll_to_top">ऊपर स्क्रॉल करें</string>
+    <string name="details">विवरण</string>
+    <string name="saved">सहेजा गया</string>
+    <string name="save_failed">सहेजने में विफल</string>
+    <string name="warning">चेतावनी</string>
+    <string name="edit_number_before_call">कॉल करने से पहले नंबर संपादित करें</string>
 
     <!-- Search -->
     <string name="search">खोजें</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">योगदानकर्ता</string>
     <string name="development_team">विकास टीम</string>
-    <string name="apps_that_inspired_us">ऐप्स जिन्होंने हमें प्रेरित किया</string>
+    <string name="origin_and_credits">मूल और आभार</string>
 
     <!-- Settings -->
     <string name="settings">सेटिंग्स</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">ऊर्ध्वाधर स्वाइप</string>
     <string name="dialpad_animations">डायलपैड एनिमेशन</string>
     <string name="dialpad_animations_subtitle">अंक टाइप करते समय एनिमेशन दिखाएँ</string>
+    <string name="hide_dialpad_letters">डायलपैड पर अक्षर छुपाएं</string>
     <string name="hide_voice_search">वॉइस खोज छुपाएं</string>
     <string name="hide_voice_search_subtitle">वॉइस खोज बटन छुपाता है</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">जब फोन कान से दूर हो तो स्वचालित रूप से लाउडस्पीकर पर स्विच करें, और पास होने पर ईयरपीस पर वापस जाएँ</string>
     <string name="fullscreen_calls">फुल-स्क्रीन कॉल</string>
     <string name="fullscreen_calls_subtitle">आने वाली कॉल हमेशा फुल-स्क्रीन मोड में दिखाई जाती हैं</string>
+    <string name="fullscreen_calls_off_subtitle">इनकमिंग कॉल जब संभव हो सूचना के रूप में दिखाई जाती हैं</string>
+    <string name="open_call_screen_from_notification">उत्तर देने के बाद कॉल स्क्रीन खोलें</string>
+    <string name="open_call_screen_from_notification_subtitle">सूचना से उत्तर देने पर कॉल स्क्रीन दिखाएँ। वर्तमान ऐप में बने रहने के लिए बंद करें</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">स्पीड डायल</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">असाइन नहीं किया गया</string>
     <string name="settings_speed_dial_no_number">कोई नंबर नहीं</string>
     <string name="settings_speed_dial_open">स्पीड डायल सेटिंग्स खोलें?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">हाल की कॉल की सीमा</string>
+    <string name="settings_call_log_limit_supporting">लोडिंग गति और प्रदर्शन को बेहतर बनाने के लिए लोड की जाने वाली हाल की कॉल लॉग प्रविष्टियों की संख्या सीमित करें</string>
+    <string name="settings_call_log_limit_100">100 कॉल</string>
+    <string name="settings_call_log_limit_250">250 कॉल</string>
+    <string name="settings_call_log_limit_500">500 कॉल</string>
+    <string name="settings_call_log_limit_1000">1,000 कॉल</string>
+    <string name="settings_call_log_limit_unlimited">असीमित</string>
+    <string name="settings_include_day_of_week">तारीख हेडर में सप्ताह का दिन दिखाएँ</string>
+    <string name="settings_include_day_of_week_supporting">आपकी हाल की कॉल में तारीख हेडर में सप्ताह का दिन जोड़ता है</string>
 
     <string name="quick_response">त्वरित उत्तर</string>
     <string name="quick_responses">त्वरित उत्तर</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">डिफ़ॉल्ट कॉल बैकग्राउंड</string>
     <string name="settings_call_default_background_set">हर कॉल पर कस्टम इमेज दिखाई जाती है</string>
     <string name="settings_call_default_background_none">सेट नहीं — कॉल ऐप थीम का उपयोग करती हैं</string>
-    <string name="settings_interface_hide_avatar_with_bg">बैकग्राउंड उपलब्ध होने पर प्रोफ़ाइल तस्वीर छुपाएं</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">कॉल बैकग्राउंड सक्रिय होने पर कॉल स्क्रीन पर कॉलर अवतार छुपाएं</string>
+    <string name="settings_interface_hide_avatar_with_bg">डिफ़ॉल्ट बैकग्राउंड के साथ प्रोफ़ाइल तस्वीर छुपाएं</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">कस्टम कॉल बैकग्राउंड हमेशा कॉलर अवतार छुपाते हैं। यह सेटिंग केवल डिफ़ॉल्ट बैकग्राउंड पर लागू होती है</string>
+    <string name="calling_card_customize_title">अनुकूलित करें</string>
+    <string name="calling_card_next">आगे</string>
+    <string name="calling_card_no_photo">कोई फ़ोटो चयनित नहीं</string>
+    <string name="calling_card_photo_preview">कॉल स्क्रीन के लिए चयनित फ़ोटो</string>
+    <string name="calling_card_action_camera">कैमरा</string>
+    <string name="calling_card_action_gallery">गैलरी</string>
+    <string name="calling_card_action_google_photos">Google फ़ोटो</string>
+    <string name="calling_card_action_remove">हटाएं</string>
+    <string name="calling_card_camera_unavailable">इस डिवाइस पर कोई कैमरा ऐप उपलब्ध नहीं है।</string>
+    <string name="calling_card_camera_failed">वह फ़ोटो सहेजी नहीं जा सकी। पुनः प्रयास करें।</string>
+    <string name="calling_card_image_unreadable">वह छवि खोली नहीं जा सकी। दूसरी चुनें।</string>
+    <string name="calling_card_google_photos_not_installed">Google फ़ोटो इंस्टॉल नहीं है।</string>
+    <string name="calling_card_google_photos_use_gallery">गैलरी का उपयोग करें</string>
+    <string name="calling_card_color_default">थीम</string>
+    <string name="calling_card_style_customized">कस्टम फ़ॉन्ट और टेक्स्ट रंग</string>
+    <string name="calling_card_font_system">डिफ़ॉल्ट</string>
+    <string name="calling_card_overrides_title">कॉल बैकग्राउंड और स्टाइल</string>
+    <string name="calling_card_overrides_subtitle">संपर्कों और नंबरों के लिए बैकग्राउंड और स्टाइल प्रबंधित करें</string>
+    <string name="calling_card_overrides_numbers">नंबर</string>
+    <string name="calling_card_overrides_empty">अभी तक कोई कस्टम बैकग्राउंड या स्टाइल नहीं</string>
+    <string name="calling_card_override_badge_background">बैकग्राउंड</string>
+    <string name="calling_card_override_badge_style">स्टाइल</string>
+    <string name="calling_card_override_deleted">अनुकूलन हटाया गया</string>
+    <string name="calling_card_override_saved">अनुकूलन सहेजा गया</string>
+    <string name="calling_card_override_save_failed">बैकग्राउंड सहेजा नहीं जा सका</string>
+    <string name="calling_card_override_unknown_contact">संपर्क #%1$s</string>
+    <string name="calling_card_sync_warning_message">कॉल स्क्रीन की उपस्थिति केवल इस ऐप में संग्रहीत होती है। यह Google संपर्कों या अन्य पता पुस्तिकाओं के साथ सिंक नहीं होती, क्योंकि उनमें इसके लिए कोई फ़ील्ड नहीं है। यहाँ किए गए परिवर्तन केवल इस ऐप में कॉल को प्रभावित करते हैं। इन सेटिंग्स और बैकग्राउंड छवियों को किसी अन्य डिवाइस पर ले जाने के लिए, बैकअप और पुनर्स्थापना का उपयोग करें।</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">होम स्क्रीन पर जोड़ें</string>
@@ -618,6 +665,9 @@
     <string name="contacts_permission">संपर्क अनुमति आवश्यक</string>
     <string name="contacts_permission_description">अपने संपर्क देखने के लिए, संपर्क अनुमति की अनुमति दें।</string>
     <string name="search_contacts_permission_description">अपने संपर्क खोजने और आने वाली कॉल की पहचान करने के लिए, संपर्क अनुमति की अनुमति दें।</string>
+    <string name="save_local_blocked_by_system">स्थानीय संपर्क सहेजा नहीं जा सकता: नए संपर्कों के लिए सिस्टम डिफ़ॉल्ट खाता क्लाउड खाते पर सेट है। इसे सिस्टम सेटिंग्स में बदलें या कोई अन्य खाता चुनें।</string>
+    <string name="fsi_banner_title">फुल-स्क्रीन कॉल सीमित हैं</string>
+    <string name="fsi_banner_message">इनकमिंग कॉल लॉक स्क्रीन पर सही ढंग से नहीं दिख सकती हैं। फुल-स्क्रीन सूचनाओं की अनुमति दें ताकि स्क्रीन लॉक होने पर कॉल सही ढंग से दिखाई दें।</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">डिफ़ॉल्ट फ़ोन नंबर साफ़ किया गया</string>
@@ -701,17 +751,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">बैकअप और पुनर्स्थापना</string>
-    <string name="restoring_backup">बैकअप पुनर्स्थापित किया जा रहा है…</string>
-    <string name="backup_created">बैकअप बनाया गया</string>
-    <string name="backup_created_description">बैकअप यहाँ सहेजा गया: %s</string>
-    <string name="restore_complete">पुनर्स्थापना पूर्ण</string>
-    <string name="restore_complete_description">आपका डेटा सफलतापूर्वक पुनर्स्थापित किया गया। कृपया ऐप को पुनः आरंभ करें।</string>
-    <string name="operation_failed">कार्य विफल</string>
+    <string name="backup_and_restore_supporting">ऐप सेटिंग्स, कॉल बैकग्राउंड, संपर्क और कॉल लॉग को फ़ाइल में सहेजें</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">बैकअप बनाएँ</string>
-    <string name="create_backup_subtitle">ऐप कॉन्फ़िगरेशन और कॉल नोट्स सहेजें</string>
-    <string name="failed_to_create_backup">बैकअप बनाने में विफल</string>
     <string name="restore_backup">बैकअप पुनर्स्थापित करें</string>
-    <string name="restore_backup_subtitle">ऐप कॉन्फ़िगरेशन और कॉल नोट्स पुनर्स्थापित करें</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">अपनी बैकअप फ़ाइल में शामिल करने के लिए डेटा चुनें</string>
+    <string name="backup_settings_supporting">ऐप प्राथमिकताएँ, जिनमें कस्टम फ़ॉन्ट शामिल हैं (कॉल स्क्रीन की उपस्थिति अलग से बैकअप की जाती है)</string>
+    <string name="backup_contacts_supporting">डिवाइस और स्थानीय संपर्क सूची</string>
+    <string name="backup_private_contacts_supporting">केवल इस ऐप में संग्रहीत निजी संपर्क (सिस्टम पता पुस्तिका में नहीं)</string>
+    <string name="backup_call_backgrounds_title">कॉल स्क्रीन की उपस्थिति</string>
+    <string name="backup_call_backgrounds_supporting">संपर्क बैकग्राउंड और स्टाइल (फ़ॉन्ट, रंग, ब्लर), डिफ़ॉल्ट कॉल स्क्रीन उपस्थिति, और सभी बैकग्राउंड छवि फ़ाइलें</string>
+    <string name="backup_call_logs_supporting">डिवाइस कॉल इतिहास और लॉग</string>
+    <string name="backup_call_notes_supporting">संपर्क नोट्स और सामान्य स्वतंत्र नोट्स</string>
+    <string name="backup_share_button">बैकअप साझा करें</string>
+    <string name="backup_save_button">बैकअप सहेजें</string>
+    <string name="backup_auto_backup_title">स्वचालित बैकअप</string>
+    <string name="backup_auto_backup_enabled">सक्षम · स्वचालित बैकअप निर्धारित</string>
+    <string name="backup_auto_backup_disabled">अक्षम · स्वचालित बैकअप कॉन्फ़िगर करें</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">स्वचालित बैकअप सेटिंग्स</string>
+    <string name="auto_backup_enabled_supporting">स्वचालित बैकअप चालू है</string>
+    <string name="auto_backup_disabled_supporting">अपने डेटा के स्वचालित बैकअप बनाने के लिए सक्षम करें</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">बैकअप फ़ोल्डर</string>
+    <string name="auto_backup_folder_none">कोई फ़ोल्डर चयनित नहीं</string>
+    <string name="auto_backup_folder_none_hint">कोई फ़ोल्डर चयनित नहीं • बैकअप फ़ोल्डर चुनने के लिए टैप करें</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">क्या बैकअप करना है</string>
+    <string name="auto_backup_what_summary_none">कुछ भी चयनित नहीं</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">बैकअप हर:</string>
+    <string name="auto_backup_interval_value_label">मान</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">मिनट</item>
+        <item quantity="other">मिनट</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">घंटा</item>
+        <item quantity="other">घंटे</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">दिन</item>
+        <item quantity="other">दिन</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">बैकअप स्वचालित रूप से हटाएं</string>
+    <string name="auto_backup_delete_by_time_title">आयु के अनुसार बैकअप स्वचालित रूप से हटाएं</string>
+    <string name="auto_backup_delete_by_time_supporting">इससे पुराने बैकअप हटाएं:</string>
+    <string name="auto_backup_delete_amount_label">मात्रा</string>
+    <string name="auto_backup_delete_by_count_title">संख्या के अनुसार बैकअप स्वचालित रूप से हटाएं</string>
+    <string name="auto_backup_delete_by_count_supporting">रखने के लिए अधिकतम बैकअप संख्या:</string>
+    <string name="auto_backup_delete_count_label">संख्या</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">अपने स्टोरेज से एक .rphone बैकअप फ़ाइल चुनें</string>
+    <string name="restore_no_file_selected">कोई बैकअप फ़ाइल चयनित नहीं</string>
+    <string name="restore_tap_to_choose">पुनर्स्थापित करने के लिए बैकअप फ़ाइल चुनने हेतु टैप करें</string>
+    <string name="restore_tap_to_choose_another">पुनर्स्थापित करने के लिए दूसरी बैकअप फ़ाइल चुनने हेतु टैप करें</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">इस फ़ाइल से पुनर्स्थापित करने के लिए आइटम चुनें</string>
+    <string name="restore_not_in_backup">इस बैकअप में मौजूद नहीं</string>
+    <string name="restore_selected_button">चयनित पुनर्स्थापित करें</string>
+    <string name="restore_backup_version">बैकअप संस्करण: %1$d</string>
+    <string name="restore_backup_created_at">बनाया गया: %1$s</string>
+    <string name="restore_backup_newer_version_warning">यह बैकअप ऐप के नए संस्करण द्वारा बनाया गया था (बैकअप v%1$d, ऐप v%2$d)। कुछ डेटा सही ढंग से पुनर्स्थापित नहीं हो सकता।</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">बैकअप बनाया जा रहा है…</string>
+    <string name="backup_creating_message">कृपया प्रतीक्षा करें जब तक आपका बैकअप आर्काइव बन रहा है।</string>
+    <string name="backup_restoring_title">बैकअप पुनर्स्थापित किया जा रहा है…</string>
+    <string name="backup_restoring_message">कृपया प्रतीक्षा करें जब तक आपका चयनित डेटा पुनर्स्थापित हो रहा है।</string>
+    <string name="backup_success_title">बैकअप बनाया गया</string>
+    <string name="backup_success_message">आपकी बैकअप फ़ाइल सफलतापूर्वक बनाई गई:\n%1$s</string>
+    <string name="restore_success_title">पुनर्स्थापना पूर्ण</string>
+    <string name="restore_success_message">आपका डेटा और सेटिंग्स सफलतापूर्वक पुनर्स्थापित हो गए हैं। सभी दृश्य परिवर्तन लागू करने के लिए ऐप को पुनः आरंभ करने की अनुशंसा की जाती है।</string>
+    <string name="backup_error_title">कार्य विफल</string>
+    <string name="backup_error_save">बैकअप सहेजने में विफल</string>
+    <string name="backup_error_create">बैकअप बनाने में विफल</string>
+    <string name="backup_error_restore">पुनर्स्थापना विफल</string>
+    <string name="backup_error_read_file">बैकअप फ़ाइल पढ़ने में विफल</string>
+    <string name="backup_error_unknown">पुनर्स्थापना के दौरान अज्ञात त्रुटि</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">पॉकेट मोड सक्रिय</string>

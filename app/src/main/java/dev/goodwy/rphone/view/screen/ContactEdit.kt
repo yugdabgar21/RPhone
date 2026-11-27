@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
@@ -27,6 +28,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +57,7 @@ import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.*
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -85,8 +89,6 @@ import dev.goodwy.rphone.controller.util.getAddressTypeText
 import dev.goodwy.rphone.controller.util.getEmailTypeText
 import dev.goodwy.rphone.controller.util.getEventTypeText
 import dev.goodwy.rphone.controller.util.getPhoneTypeText
-import dev.goodwy.rphone.controller.util.millisToString
-import dev.goodwy.rphone.controller.util.stringToMillis
 import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.modal.data.ContactAddress
 import dev.goodwy.rphone.modal.data.ContactEmail
@@ -102,12 +104,12 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dev.goodwy.rphone.controller.util.CallBackgroundStore
+import dev.goodwy.rphone.controller.util.CallingCardStore
+import dev.goodwy.rphone.controller.util.CallingCardStyle
 import dev.goodwy.rphone.controller.util.PreferenceManager
-import dev.goodwy.rphone.device_only
 import dev.goodwy.rphone.private_only
 import dev.goodwy.rphone.view.components.AvatarCropDialog
 import dev.goodwy.rphone.view.components.RillDialog
-import dev.goodwy.rphone.view.components.Title
 import dev.goodwy.rphone.view.theme.RillShapeDefaults
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -115,7 +117,17 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 import androidx.core.net.toUri
 import dev.goodwy.rphone.cardCornerExtraSmall
 import dev.goodwy.rphone.cardSpacedBy
+import dev.goodwy.rphone.controller.util.formatContactEventDate
+import dev.goodwy.rphone.controller.util.stringToUtcMillis
+import dev.goodwy.rphone.controller.util.utcMillisToString
+import dev.goodwy.rphone.modal.data.LOCAL_SOURCE_KEY
+import dev.goodwy.rphone.modal.data.PRIVATE_SOURCE_KEY
+import dev.goodwy.rphone.modal.data.accountSourceKey
+import dev.goodwy.rphone.view.components.TitleLight
+import dev.goodwy.rphone.view.components.doHapticIfNeed
 import dev.goodwy.rphone.view.theme.rillCornerDp
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private val blankPhoneDetail = ContactPhoneDetail(Phone.TYPE_MOBILE, null, "")
 private val blankEvent = ContactEvent(Event.TYPE_BIRTHDAY, null, "")
@@ -192,6 +204,11 @@ fun ContactEditScreen(
     var tempPhotoUri by remember { mutableStateOf<String?>(null) }
     var cropTargetUriString by remember { mutableStateOf<String?>(null) }
     var tempBackgroundDeleted by remember { mutableStateOf(false) }
+    var callingCardStyle by remember { mutableStateOf<CallingCardStyle?>(null) }
+    var tempCallingCardStyle by remember { mutableStateOf<CallingCardStyle?>(null) }
+    var tempCallingCardStyleCleared by remember { mutableStateOf(false) }
+    var defaultCallingCardStyle by remember { mutableStateOf(CallingCardStyle.ThemeDefault) }
+    var showCallingCardEditor by remember { mutableStateOf(false) }
 
     var isPrivate by remember(existingContact) { mutableStateOf(existingContact?.isPrivate ?: false) }
     var selectedAccount by remember(existingContact, availableAccounts) {
@@ -307,51 +324,60 @@ fun ContactEditScreen(
 
     val scope = rememberCoroutineScope()
 
-    val knownNumbers = remember(existingContact, initialPhone) {
-        ((existingContact?.phoneNumbers ?: emptyList()) + listOfNotNull(initialPhone)).distinct()
+    // Follow the numbers currently in the form so a new contact gets its card
+    // stored under the number the user actually types.
+    val backgroundNumbers = remember(existingContact, initialPhone, phoneNumbers.toList()) {
+        ((existingContact?.phoneNumbers ?: emptyList()) +
+                phoneNumbers +
+                listOfNotNull(initialPhone))
+            .filter { it.isNotBlank() }
+            .distinct()
     }
     val backgroundContactId = existingContact?.id?.takeIf { it.isNotBlank() }
-    val backgroundNumbers = knownNumbers
     val backgroundKeys = remember(backgroundNumbers) {
         CallBackgroundStore.numberKeys(backgroundNumbers)
     }
     val backgroundAvailable = backgroundContactId != null || backgroundKeys.isNotEmpty()
-    val backgroundErrorMessage = stringResource(R.string.contact_call_background_error)
     val backgroundNoTargetMessage = stringResource(R.string.contact_call_background_no_target)
 
     LaunchedEffect(backgroundContactId, backgroundNumbers) {
         callBackground = CallBackgroundStore.peek(context, backgroundContactId, backgroundNumbers)
+        callingCardStyle = CallingCardStore.peek(context, backgroundContactId, backgroundNumbers)
+        defaultCallingCardStyle =
+            CallingCardStore.peekDefault(context) ?: CallingCardStyle.ThemeDefault
     }
 
-    val backgroundPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+    fun applyCallingCardBackground(next: String?) {
+        val current = if (tempBackgroundDeleted) null else (tempCallBackground ?: callBackground)
+        when {
+            next == null -> {
+                if (current != null) {
+                    tempBackgroundDeleted = true
+                    tempCallBackground = null
+                    selectedBackgroundUri = null
+                    callBackground = null
+                }
             }
-            selectedBackgroundUri = uri
-            tempCallBackground = uri.toString()
-            tempBackgroundDeleted = false
+            next == current -> Unit
+            else -> {
+                tempCallBackground = next
+                selectedBackgroundUri = next.toUri()
+                tempBackgroundDeleted = false
+            }
         }
     }
 
     val onBackgroundClick: () -> Unit = {
-        when {
-            !backgroundAvailable -> {
-                scope.launch { snackbarHostState.showSnackbar(backgroundNoTargetMessage) }
-            }
-            else -> {
-                backgroundPickerLauncher.launch(arrayOf("image/*"))
-            }
+        if (!backgroundAvailable) {
+            scope.launch { snackbarHostState.showSnackbar(backgroundNoTargetMessage) }
+        } else {
+            showCallingCardEditor = true
         }
     }
 
     val currentContactForPreview = remember(
-        namePrefix, givenName, middleName, familyName, nameSuffix, nickname, company, jobTitle, notes
+        namePrefix, givenName, middleName, familyName, nameSuffix, nickname, company, jobTitle, notes,
+        phoneNumbers.toList()
     ) {
         Contact(
             id = "",
@@ -406,9 +432,16 @@ fun ContactEditScreen(
             isPrivate = isPrivate,
             rawContactIds = existingContact?.rawContactIds ?: emptyList(),
             hasMultipleSources = existingContact?.hasMultipleSources ?: false,
+            sourceAccountKeys = when {
+                isPrivate -> setOf(PRIVATE_SOURCE_KEY)
+                else -> setOf(accountSourceKey(selectedAccount?.type, selectedAccount?.name))
+            }
         )
 
-        val originalContact = existingContact?.copy(customRingtone = null) ?: Contact(
+        val originalContact = existingContact?.copy(
+            customRingtone = null,
+            sourceAccountKeys = existingContact.effectiveSourceKeys
+        ) ?: Contact(
             id = "0",
             namePrefix = "",
             givenName = initialName ?: "",
@@ -436,7 +469,11 @@ fun ContactEditScreen(
                 tempCallBackground != null ||
                 tempBackgroundDeleted
 
-        return currentContact != originalContact || hasBackgroundChange || hasPhotoChange
+        val hasCallingCardStyleChange = tempCallingCardStyle != null ||
+                tempCallingCardStyleCleared
+
+        return currentContact != originalContact || hasBackgroundChange ||
+                hasCallingCardStyleChange || hasPhotoChange
     }
 
     fun closeScreen(isSaved: Boolean = false) {
@@ -465,6 +502,8 @@ fun ContactEditScreen(
         selectedBackgroundUri = null
         tempCallBackground = null
         tempBackgroundDeleted = false
+        tempCallingCardStyle = null
+        tempCallingCardStyleCleared = false
 
         // If the photo was temporarily modified, we'll restore the original
         if (existingContact?.photoUri != null) {
@@ -479,6 +518,8 @@ fun ContactEditScreen(
         closeScreen(isSaved = false)
     }
 
+    var showSnackbarLocalContact by remember { mutableStateOf(false) }
+    val backgroundErrorMessage = stringResource(R.string.contact_call_background_error)
     fun saveAndExit() {
         val finalPhotoUri = tempPhotoUri ?: photoUri
 
@@ -506,6 +547,22 @@ fun ContactEditScreen(
             isPrivate = isPrivate,
         )
         scope.launch {
+            // Guard: creating a Local contact (no account, not private) is
+            //    forbidden by the system when the default account for new contacts
+            //    is Cloud/SIM (Android 16+). Do not save — show a message instead,
+            //    keep the user's input on screen.
+            val isCreatingNew = !isEditingSource && (contactId == null || contactId == "0" || contactId == "null")
+            if (isCreatingNew && !isPrivate && selectedAccount == null &&
+                !contactsVM.canCreateLocalContacts() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            ) {
+                showSnackbarLocalContact = true
+                scope.launch {
+                    delay(4000.milliseconds)
+                    showSnackbarLocalContact = false
+                }
+                return@launch
+            }
+
             if (isEditingSource && rawContactId != null) {
                 // Update only the specific RawContact
                 contactsVM.updateRawContact(rawContactId, contactToSave)
@@ -543,11 +600,33 @@ fun ContactEditScreen(
                 tempBackgroundDeleted = false
             }
 
+            // Editing the calling card font and name colour
+            if (tempCallingCardStyleCleared) {
+                CallingCardStore.clear(context, backgroundContactId, backgroundNumbers)
+                callingCardStyle = null
+            } else {
+                tempCallingCardStyle?.let { style ->
+                    CallingCardStore.save(
+                        context,
+                        backgroundContactId,
+                        backgroundNumbers,
+                        style
+                    )
+                    callingCardStyle = CallingCardStore.peek(
+                        context,
+                        backgroundContactId,
+                        backgroundNumbers
+                    )
+                }
+            }
+
             // Clear all temporary data
             tempPhotoUri = null
             selectedBackgroundUri = null
             tempCallBackground = null
             tempBackgroundDeleted = false
+            tempCallingCardStyle = null
+            tempCallingCardStyleCleared = false
 
             closeScreen(isSaved = true)
         }
@@ -561,6 +640,7 @@ fun ContactEditScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        doHapticIfNeed(context, prefs)
                         showExitDialog = false
 
                         scope.launch {
@@ -574,6 +654,7 @@ fun ContactEditScreen(
             dismissButton = {
                 TextButton(
                     onClick = {
+                        doHapticIfNeed(context, prefs)
                         showExitDialog = false
                         exitWithoutSaving()
                     }
@@ -587,6 +668,48 @@ fun ContactEditScreen(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
+            }
+        )
+    }
+
+    if (showCallingCardEditor) {
+        val previewName = getDisplayName(currentContactForPreview)
+        val shownStyle = if (tempCallingCardStyleCleared) {
+            defaultCallingCardStyle
+        } else {
+            tempCallingCardStyle ?: callingCardStyle ?: defaultCallingCardStyle
+        }
+        CallingCardEditorDialog(
+            contactName = previewName.ifBlank { stringResource(R.string.label_unknown) },
+            phoneNumber = phoneNumbers.firstOrNull { it.isNotBlank() }.orEmpty(),
+            contactPhotoUri = tempPhotoUri ?: photoUri,
+            initialBackgroundUri =
+                if (tempBackgroundDeleted) null else (tempCallBackground ?: callBackground),
+            inheritedBackgroundUri = CallBackgroundStore.defaultModel(context),
+            initialStyle = shownStyle,
+            fallbackStyle = defaultCallingCardStyle,
+            onDismiss = { showCallingCardEditor = false },
+            onDone = { result ->
+                applyCallingCardBackground(result.backgroundUri)
+                val next = result.style
+                when {
+                    next == null -> {
+                        if (callingCardStyle != null) {
+                            tempCallingCardStyle = null
+                            tempCallingCardStyleCleared = true
+                        } else {
+                            // Nothing stored, so there is nothing to discard.
+                            tempCallingCardStyle = null
+                            tempCallingCardStyleCleared = false
+                        }
+                    }
+                    next == shownStyle -> Unit
+                    else -> {
+                        tempCallingCardStyle = next
+                        tempCallingCardStyleCleared = false
+                    }
+                }
+                showCallingCardEditor = false
             }
         )
     }
@@ -676,35 +799,35 @@ fun ContactEditScreen(
                             description = stringResource(R.string.prefix_description),
                             icon = Icons.Rounded.Person,
                             isSelected = showNamePrefix,
-                            onToggle = { showNamePrefix = !showNamePrefix }
+                            onToggle = { doHapticIfNeed(context, prefs); showNamePrefix = !showNamePrefix }
                         )
                         FieldOption(
                             title = stringResource(R.string.middle_name),
                             description = stringResource(R.string.middle_name_description),
                             icon = Icons.Rounded.Person,
                             isSelected = showMiddleName,
-                            onToggle = { showMiddleName = !showMiddleName }
+                            onToggle = { doHapticIfNeed(context, prefs); showMiddleName = !showMiddleName }
                         )
                         FieldOption(
                             title = stringResource(R.string.suffix),
                             description = stringResource(R.string.suffix_description),
                             icon = Icons.Rounded.Person,
                             isSelected = showNameSuffix,
-                            onToggle = { showNameSuffix = !showNameSuffix }
+                            onToggle = { doHapticIfNeed(context, prefs); showNameSuffix = !showNameSuffix }
                         )
                         FieldOption(
                             title = stringResource(R.string.nickname),
                             description = stringResource(R.string.nickname_description),
                             icon = Icons.Rounded.CrueltyFree,
                             isSelected = showNickname,
-                            onToggle = { showNickname = !showNickname }
+                            onToggle = { doHapticIfNeed(context, prefs); showNickname = !showNickname }
                         )
                         FieldOption(
                             title = stringResource(R.string.job_title),
                             description = stringResource(R.string.job_title_description),
                             icon = Icons.Rounded.Work,
                             isSelected = showJobTitle,
-                            onToggle = { showJobTitle = !showJobTitle }
+                            onToggle = { doHapticIfNeed(context, prefs); showJobTitle = !showJobTitle }
                         )
                     }
                 }
@@ -722,9 +845,10 @@ fun ContactEditScreen(
             title = stringResource(R.string.save_to_account),
             icon = Icons.Rounded.SwitchAccount,
             availableAccounts = availableAccountsForMoving,
-            currentAccountKey = if (isPrivate) private_only
-                                else if (selectedAccount == null || (selectedAccount?.name == null && selectedAccount?.type == null)) device_only
-                                else "${selectedAccount!!.name}|${selectedAccount!!.type}",
+            localAllowed = contactsVM.canCreateLocalContacts(),
+            currentAccountKey = if (isPrivate) PRIVATE_SOURCE_KEY
+                            else if (selectedAccount == null) LOCAL_SOURCE_KEY
+                            else accountSourceKey(selectedAccount!!.type, selectedAccount!!.name),
             onDismiss = { showPicker = false },
             onAccountSelected = { account, private ->
                 selectedAccount = account
@@ -744,13 +868,17 @@ fun ContactEditScreen(
     val isRotation90 = rotation == if (isLtr) Surface.ROTATION_90 else Surface.ROTATION_270
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets.systemBars.only(
                     if (isRotation90) WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                     else WindowInsetsSides.Top
                 ),
-                title = { Title(if (contactId == null || contactId == "0") stringResource(R.string.create_contact) else stringResource(R.string.edit_contact), false) },
+                title = { TitleLight(
+                    if (contactId == null || contactId == "0") stringResource(R.string.create_contact)
+                    else stringResource(R.string.edit_contact))
+                },
                 navigationIcon = {
                     NavigationIcon(onClick = {
                         if (hasChanges()) {
@@ -772,6 +900,7 @@ fun ContactEditScreen(
                         )
                         IconButton(
                             onClick = {
+                                doHapticIfNeed(context, prefs)
                                 isFavorite = !isFavorite
                             },
                             interactionSource = interactionSource,
@@ -791,9 +920,8 @@ fun ContactEditScreen(
                     }
                     Button(
                         onClick = {
-                            scope.launch {
-                                saveAndExit()
-                            }
+                            doHapticIfNeed(context, prefs)
+                            scope.launch { saveAndExit() }
                         },
                         enabled = (namePrefix.isNotBlank() || givenName.isNotBlank() || middleName.isNotBlank() ||
                                 familyName.isNotBlank() || nameSuffix.isNotBlank() || nickname.isNotBlank() ||
@@ -821,6 +949,7 @@ fun ContactEditScreen(
                                 iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorRed,
                                 confirmButton = {
                                     TextButton(onClick = {
+                                        doHapticIfNeed(context, prefs)
                                         showDeleteConfirm = false
                                         contactsVM.deleteContact(contactId)
                                         closeScreen(isSaved = true)
@@ -829,7 +958,10 @@ fun ContactEditScreen(
                                     }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showDeleteConfirm = false }) {
+                                    TextButton(onClick = {
+                                        doHapticIfNeed(context, prefs)
+                                        showDeleteConfirm = false }
+                                    ) {
                                         Text(stringResource(R.string.cancel))
                                     }
                                 }
@@ -844,7 +976,10 @@ fun ContactEditScreen(
                             }
                         }
                         Box {
-                            IconButton(onClick = { showSelectionMenuOuter = true }) {
+                            IconButton(onClick = {
+                                doHapticIfNeed(context, prefs)
+                                showSelectionMenuOuter = true }
+                            ) {
                                 Icon(
                                     Icons.Default.MoreVert,
                                     null,
@@ -861,6 +996,7 @@ fun ContactEditScreen(
                                     text = { Text(stringResource(R.string.open)) },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open)) },
                                     onClick = {
+                                        doHapticIfNeed(context, prefs)
                                         showSelectionMenuOuter = false
                                         val intent = Intent(Intent.ACTION_EDIT).apply {
                                             data = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId.toLong())
@@ -879,6 +1015,7 @@ fun ContactEditScreen(
                                         )
                                     },
                                     onClick = {
+                                        doHapticIfNeed(context, prefs)
                                         showSelectionMenuOuter = false
                                         showDeleteConfirm = true
                                     }
@@ -886,7 +1023,7 @@ fun ContactEditScreen(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.size(4.dp))
+                    Spacer(modifier = Modifier.size(2.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -911,15 +1048,14 @@ fun ContactEditScreen(
                     ) {
                         // Left column - avatar
                         Box(
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
                                 .then(
                                     if (isRotation90) Modifier.navigationBarsPadding()
                                     else Modifier
                                 )
                                 .padding(
                                     top = innerPadding.calculateTopPadding(),
-                                    start = 0.dp,
-                                    end = 0.dp,
                                     bottom = 24.dp
                                 )
                                 .fillMaxSize(),
@@ -949,6 +1085,7 @@ fun ContactEditScreen(
                                     if (displayPhotoUri != null) {
                                         SmallFloatingActionButton(
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 photoUri = null
                                                 tempPhotoUri = null
                                             },
@@ -961,7 +1098,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.BottomStart)
                                                 .offset(x = (-8).dp, y = 0.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -973,7 +1113,10 @@ fun ContactEditScreen(
                                         }
 
                                         SmallFloatingActionButton(
-                                            onClick = { cropTargetUriString = displayPhotoUri },
+                                            onClick = {
+                                                doHapticIfNeed(context, prefs)
+                                                cropTargetUriString = displayPhotoUri
+                                            },
                                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             shape = CircleShape,
@@ -983,7 +1126,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 8.dp, y = 0.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -997,6 +1143,7 @@ fun ContactEditScreen(
 
                                     SmallFloatingActionButton(
                                         onClick = {
+                                            doHapticIfNeed(context, prefs)
                                             photoPickerLauncher.launch(
                                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                             )
@@ -1010,7 +1157,10 @@ fun ContactEditScreen(
                                             .align(Alignment.BottomEnd)
                                             .offset(x = 8.dp, y = 0.dp)
                                             .border(
-                                                border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                border = BorderStroke(
+                                                    3.dp,
+                                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                                ),
                                                 shape = CircleShape
                                             )
                                     ) {
@@ -1023,7 +1173,10 @@ fun ContactEditScreen(
                                 }
                                 Spacer(Modifier.width(32.dp))
                                 Box(contentAlignment = Alignment.BottomEnd) {
-                                    val displayBackground = tempCallBackground ?: callBackground
+                                    // A pending delete removes the background on save, so stop
+                                    // showing either the temporary or the stored one right away.
+                                    val displayBackground =
+                                        if (tempBackgroundDeleted) null else (tempCallBackground ?: callBackground)
                                     if (displayBackground != null) {
                                         AsyncImage(
                                             model = displayBackground,
@@ -1053,6 +1206,7 @@ fun ContactEditScreen(
                                     if (displayBackground != null) {
                                         SmallFloatingActionButton(
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 // If this is a temporary background (not yet saved)
                                                 if (tempCallBackground != null) {
                                                     tempCallBackground = null
@@ -1073,7 +1227,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.BottomStart)
                                                 .offset(x = (-16).dp, y = 12.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -1086,7 +1243,7 @@ fun ContactEditScreen(
                                     }
 
                                     SmallFloatingActionButton(
-                                        onClick = onBackgroundClick,
+                                        onClick = { doHapticIfNeed(context, prefs); onBackgroundClick() },
                                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         shape = CircleShape,
@@ -1096,7 +1253,10 @@ fun ContactEditScreen(
                                             .align(Alignment.BottomEnd)
                                             .offset(x = 16.dp, y = 12.dp)
                                             .border(
-                                                border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                border = BorderStroke(
+                                                    3.dp,
+                                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                                ),
                                                 shape = CircleShape
                                             )
                                     ) {
@@ -1116,13 +1276,9 @@ fun ContactEditScreen(
                             state = listState,
                             modifier = Modifier
                                 .weight(1.7f)
-                                .padding(
-                                    top = innerPadding.calculateTopPadding(),
-                                    start = 0.dp,
-                                    end = 0.dp,
-                                    bottom = 0.dp
-                                )
-                                .fillMaxSize(),
+                                .padding(top = innerPadding.calculateTopPadding())
+                                .fillMaxSize()
+                                .imePadding(),
                             contentPadding = PaddingValues(vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(32.dp)
                         ) {
@@ -1164,7 +1320,8 @@ fun ContactEditScreen(
                                                 value = namePrefix,
                                                 onValueChange = { namePrefix = it },
                                                 label = { Text(stringResource(R.string.prefix), modifier = Modifier.padding(vertical = 2.dp)) },
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
                                                     .fillMaxWidth()
                                                     .padding(start = paddingHorizontal),
                                                 shape = RoundedCornerShape(cornerLargeDp),
@@ -1178,6 +1335,7 @@ fun ContactEditScreen(
                                             IconButton(
                                                 modifier = Modifier.padding(top = 8.dp),
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     namePrefix = ""
                                                     showNamePrefix = false
                                                 }
@@ -1218,7 +1376,8 @@ fun ContactEditScreen(
                                                 value = middleName,
                                                 onValueChange = { middleName = it },
                                                 label = { Text(stringResource(R.string.middle_name), modifier = Modifier.padding(vertical = 2.dp)) },
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
                                                     .fillMaxWidth()
                                                     .padding(start = paddingHorizontal),
                                                 shape = RoundedCornerShape(cornerLargeDp),
@@ -1232,6 +1391,7 @@ fun ContactEditScreen(
                                             IconButton(
                                                 modifier = Modifier.padding(top = 8.dp),
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     middleName = ""
                                                     showMiddleName = false
                                                 }
@@ -1272,7 +1432,8 @@ fun ContactEditScreen(
                                                 value = nameSuffix,
                                                 onValueChange = { nameSuffix = it },
                                                 label = { Text(stringResource(R.string.suffix), modifier = Modifier.padding(vertical = 2.dp)) },
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
                                                     .fillMaxWidth()
                                                     .padding(start = paddingHorizontal),
                                                 shape = RoundedCornerShape(cornerLargeDp),
@@ -1286,6 +1447,7 @@ fun ContactEditScreen(
                                             IconButton(
                                                 modifier = Modifier.padding(top = 8.dp),
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     nameSuffix = ""
                                                     showNameSuffix = false
                                                 }
@@ -1311,7 +1473,8 @@ fun ContactEditScreen(
                                                 value = nickname,
                                                 onValueChange = { nickname = it },
                                                 label = { Text(stringResource(R.string.nickname), modifier = Modifier.padding(vertical = 2.dp)) },
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
                                                     .fillMaxWidth()
                                                     .padding(start = paddingHorizontal),
                                                 shape = RoundedCornerShape(cornerLargeDp),
@@ -1325,6 +1488,7 @@ fun ContactEditScreen(
                                             IconButton(
                                                 modifier = Modifier.padding(top = 8.dp),
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     nickname = ""
                                                     showNickname = false
                                                 }
@@ -1394,7 +1558,8 @@ fun ContactEditScreen(
                                                 value = jobTitle,
                                                 onValueChange = { jobTitle = it },
                                                 label = { Text(stringResource(R.string.job_title), modifier = Modifier.padding(vertical = 2.dp)) },
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
                                                     .fillMaxWidth()
                                                     .padding(start = paddingHorizontal),
                                                 shape = RoundedCornerShape(cornerLargeDp),
@@ -1408,6 +1573,7 @@ fun ContactEditScreen(
                                             IconButton(
                                                 modifier = Modifier.padding(top = 8.dp),
                                                 onClick = {
+                                                    doHapticIfNeed(context, prefs)
                                                     jobTitle = ""
                                                     showJobTitle = false
                                                 }
@@ -1466,6 +1632,7 @@ fun ContactEditScreen(
                                     AddButton(
                                         text = stringResource(R.string.add_phone),
                                         onClick = {
+                                            doHapticIfNeed(context, prefs)
                                             phoneDetails.add(blankPhoneDetail)
                                             phoneNumbers.add("")
                                         }
@@ -1503,7 +1670,10 @@ fun ContactEditScreen(
                                     }
                                     AddButton(
                                         text = stringResource(R.string.add_email),
-                                        onClick = { emails.add(blankEmail) }
+                                        onClick = {
+                                            doHapticIfNeed(context, prefs)
+                                            emails.add(blankEmail)
+                                        }
                                     )
                                 }
                             }
@@ -1537,7 +1707,10 @@ fun ContactEditScreen(
                                     }
                                     AddButton(
                                         text = stringResource(R.string.add_event),
-                                        onClick = { events.add(blankEvent) }
+                                        onClick = {
+                                            doHapticIfNeed(context, prefs)
+                                            events.add(blankEvent)
+                                        }
                                     )
                                 }
                             }
@@ -1571,7 +1744,10 @@ fun ContactEditScreen(
                                     }
                                     AddButton(
                                         text = stringResource(R.string.add_address),
-                                        onClick = { addresses.add(blankAddress) }
+                                        onClick = {
+                                            doHapticIfNeed(context, prefs)
+                                            addresses.add(blankAddress)
+                                        }
                                     )
                                 }
                             }
@@ -1625,7 +1801,7 @@ fun ContactEditScreen(
                                     label = "ButtonShape"
                                 )
                                 Button(
-                                    onClick = { showFieldsDialog = true },
+                                    onClick = { doHapticIfNeed(context, prefs); showFieldsDialog = true },
                                     interactionSource = interactionSource,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1646,7 +1822,7 @@ fun ContactEditScreen(
                             item {
                                 Surface(
                                     modifier = Modifier.padding(horizontal = paddingHorizontal),
-                                    onClick = { showPicker = true },
+                                    onClick = { doHapticIfNeed(context, prefs); showPicker = true },
                                     shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ) {
@@ -1688,14 +1864,9 @@ fun ContactEditScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
-//                .padding(innerPadding)
-                            .padding(
-                                top = innerPadding.calculateTopPadding(),
-                                start = 0.dp,
-                                end = 0.dp,
-                                bottom = 0.dp
-                            )
-                            .fillMaxSize(),
+                            .padding(top = innerPadding.calculateTopPadding())
+                            .fillMaxSize()
+                            .imePadding(),
                         contentPadding = PaddingValues(vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(32.dp)
                     ) {
@@ -1724,6 +1895,7 @@ fun ContactEditScreen(
                                     if (displayPhotoUri != null) {
                                         SmallFloatingActionButton(
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 photoUri = null
                                                 tempPhotoUri = null
                                             },
@@ -1736,7 +1908,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.BottomStart)
                                                 .offset(x = (-8).dp, y = 0.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -1748,7 +1923,10 @@ fun ContactEditScreen(
                                         }
 
                                         SmallFloatingActionButton(
-                                            onClick = { cropTargetUriString = displayPhotoUri },
+                                            onClick = {
+                                                doHapticIfNeed(context, prefs)
+                                                cropTargetUriString = displayPhotoUri
+                                            },
                                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             shape = CircleShape,
@@ -1758,7 +1936,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.TopEnd)
                                                 .offset(x = 8.dp, y = 0.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -1772,6 +1953,7 @@ fun ContactEditScreen(
 
                                     SmallFloatingActionButton(
                                         onClick = {
+                                            doHapticIfNeed(context, prefs)
                                             photoPickerLauncher.launch(
                                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                             )
@@ -1785,7 +1967,10 @@ fun ContactEditScreen(
                                             .align(Alignment.BottomEnd)
                                             .offset(x = 8.dp, y = 0.dp)
                                             .border(
-                                                border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                border = BorderStroke(
+                                                    3.dp,
+                                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                                ),
                                                 shape = CircleShape
                                             )
                                     ) {
@@ -1798,7 +1983,10 @@ fun ContactEditScreen(
                                 }
                                 Spacer(Modifier.width(32.dp))
                                 Box(contentAlignment = Alignment.BottomEnd) {
-                                    val displayBackground = tempCallBackground ?: callBackground
+                                    // A pending delete removes the background on save, so stop
+                                    // showing either the temporary or the stored one right away.
+                                    val displayBackground =
+                                        if (tempBackgroundDeleted) null else (tempCallBackground ?: callBackground)
                                     if (displayBackground != null) {
                                         AsyncImage(
                                             model = displayBackground,
@@ -1828,6 +2016,7 @@ fun ContactEditScreen(
                                     if (displayBackground != null) {
                                         SmallFloatingActionButton(
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 // If this is a temporary background (not yet saved)
                                                 if (tempCallBackground != null) {
                                                     tempCallBackground = null
@@ -1848,7 +2037,10 @@ fun ContactEditScreen(
                                                 .align(Alignment.BottomStart)
                                                 .offset(x = (-16).dp, y = 12.dp)
                                                 .border(
-                                                    border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                    border = BorderStroke(
+                                                        3.dp,
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    ),
                                                     shape = CircleShape
                                                 )
                                         ) {
@@ -1861,7 +2053,7 @@ fun ContactEditScreen(
                                     }
 
                                     SmallFloatingActionButton(
-                                        onClick = onBackgroundClick,
+                                        onClick = { doHapticIfNeed(context, prefs); onBackgroundClick() },
                                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         shape = CircleShape,
@@ -1871,7 +2063,10 @@ fun ContactEditScreen(
                                             .align(Alignment.BottomEnd)
                                             .offset(x = 16.dp, y = 12.dp)
                                             .border(
-                                                border = BorderStroke(3.dp, MaterialTheme.colorScheme.surfaceContainerLowest),
+                                                border = BorderStroke(
+                                                    3.dp,
+                                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                                ),
                                                 shape = CircleShape
                                             )
                                     ) {
@@ -1924,7 +2119,8 @@ fun ContactEditScreen(
                                             value = namePrefix,
                                             onValueChange = { namePrefix = it },
                                             label = { Text(stringResource(R.string.prefix), modifier = Modifier.padding(vertical = 2.dp)) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
                                                 .fillMaxWidth()
                                                 .padding(start = paddingHorizontal),
                                             shape = RoundedCornerShape(cornerLargeDp),
@@ -1938,6 +2134,7 @@ fun ContactEditScreen(
                                         IconButton(
                                             modifier = Modifier.padding(top = 8.dp),
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 namePrefix = ""
                                                 showNamePrefix = false
                                             }
@@ -1978,7 +2175,8 @@ fun ContactEditScreen(
                                             value = middleName,
                                             onValueChange = { middleName = it },
                                             label = { Text(stringResource(R.string.middle_name), modifier = Modifier.padding(vertical = 2.dp)) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
                                                 .fillMaxWidth()
                                                 .padding(start = paddingHorizontal),
                                             shape = RoundedCornerShape(cornerLargeDp),
@@ -1992,6 +2190,7 @@ fun ContactEditScreen(
                                         IconButton(
                                             modifier = Modifier.padding(top = 8.dp),
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 middleName = ""
                                                 showMiddleName = false
                                             }
@@ -2032,7 +2231,8 @@ fun ContactEditScreen(
                                             value = nameSuffix,
                                             onValueChange = { nameSuffix = it },
                                             label = { Text(stringResource(R.string.suffix), modifier = Modifier.padding(vertical = 2.dp)) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
                                                 .fillMaxWidth()
                                                 .padding(start = paddingHorizontal),
                                             shape = RoundedCornerShape(cornerLargeDp),
@@ -2046,6 +2246,7 @@ fun ContactEditScreen(
                                         IconButton(
                                             modifier = Modifier.padding(top = 8.dp),
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 nameSuffix = ""
                                                 showNameSuffix = false
                                             }
@@ -2071,7 +2272,8 @@ fun ContactEditScreen(
                                             value = nickname,
                                             onValueChange = { nickname = it },
                                             label = { Text(stringResource(R.string.nickname), modifier = Modifier.padding(vertical = 2.dp)) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
                                                 .fillMaxWidth()
                                                 .padding(start = paddingHorizontal),
                                             shape = RoundedCornerShape(cornerLargeDp),
@@ -2085,6 +2287,7 @@ fun ContactEditScreen(
                                         IconButton(
                                             modifier = Modifier.padding(top = 8.dp),
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 nickname = ""
                                                 showNickname = false
                                             }
@@ -2154,7 +2357,8 @@ fun ContactEditScreen(
                                             value = jobTitle,
                                             onValueChange = { jobTitle = it },
                                             label = { Text(stringResource(R.string.job_title), modifier = Modifier.padding(vertical = 2.dp)) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
                                                 .fillMaxWidth()
                                                 .padding(start = paddingHorizontal),
                                             shape = RoundedCornerShape(cornerLargeDp),
@@ -2168,6 +2372,7 @@ fun ContactEditScreen(
                                         IconButton(
                                             modifier = Modifier.padding(top = 8.dp),
                                             onClick = {
+                                                doHapticIfNeed(context, prefs)
                                                 jobTitle = ""
                                                 showJobTitle = false
                                             }
@@ -2227,6 +2432,7 @@ fun ContactEditScreen(
                                 AddButton(
                                     text = stringResource(R.string.add_phone),
                                     onClick = {
+                                        doHapticIfNeed(context, prefs)
                                         phoneDetails.add(blankPhoneDetail)
                                         phoneNumbers.add("")
                                     }
@@ -2264,7 +2470,7 @@ fun ContactEditScreen(
                                 }
                                 AddButton(
                                     text = stringResource(R.string.add_email),
-                                    onClick = { emails.add(blankEmail) }
+                                    onClick = { doHapticIfNeed(context, prefs); emails.add(blankEmail) }
                                 )
                             }
                         }
@@ -2298,7 +2504,7 @@ fun ContactEditScreen(
                                 }
                                 AddButton(
                                     text = stringResource(R.string.add_event),
-                                    onClick = { events.add(blankEvent) }
+                                    onClick = { doHapticIfNeed(context, prefs); events.add(blankEvent) }
                                 )
                             }
                         }
@@ -2332,7 +2538,7 @@ fun ContactEditScreen(
                                 }
                                 AddButton(
                                     text = stringResource(R.string.add_address),
-                                    onClick = { addresses.add(blankAddress) }
+                                    onClick = { doHapticIfNeed(context, prefs); addresses.add(blankAddress) }
                                 )
                             }
                         }
@@ -2386,7 +2592,7 @@ fun ContactEditScreen(
                                 label = "ButtonShape"
                             )
                             Button(
-                                onClick = { showFieldsDialog = true },
+                                onClick = { doHapticIfNeed(context, prefs); showFieldsDialog = true },
                                 interactionSource = interactionSource,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2408,7 +2614,7 @@ fun ContactEditScreen(
                             val isNewContact = contactId == null || contactId == "0" || contactId == "null"
                             Surface(
                                 modifier = Modifier.padding(horizontal = paddingHorizontal),
-                                onClick = { showPicker = true },
+                                onClick = { doHapticIfNeed(context, prefs); showPicker = true },
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
@@ -2451,8 +2657,48 @@ fun ContactEditScreen(
                         .navigationBarsPadding()
                         .padding(bottom = 24.dp, end = 24.dp),
                     visible = showButton,
-                    onClick = { scope.launch { listState.animateScrollToItem(0) } }
+                    onClick = { doHapticIfNeed(context, prefs); scope.launch { listState.animateScrollToItem(0) } }
                 )
+            }
+
+            AnimatedVisibility(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter),
+                visible = showSnackbarLocalContact,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut()
+            ) {
+                Snackbar(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(24.dp),
+                    shape = MaterialTheme.shapes.large,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            stringResource(R.string.save_local_blocked_by_system),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        TextButton(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            onClick = {
+                                doHapticIfNeed(context, prefs)
+                                showSnackbarLocalContact = false
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val intent = Intent(ContactsContract.Settings.ACTION_SET_DEFAULT_ACCOUNT)
+                                    context.startActivity(intent)
+                                }
+                            }
+                        ) {
+                            Text(stringResource(R.string.system_settings))
+                        }
+                    }
+                }
             }
         }
     }
@@ -2469,6 +2715,8 @@ fun EditField(
     availableLabels: List<Pair<Int, String>> = emptyList(), // (type, displayName)
     cornerDp: Dp,
 ) {
+    val context = LocalContext.current
+    val prefs: PreferenceManager = koinInject()
     var appeared by remember { mutableStateOf(false) }
     var showLabelEditor by remember { mutableStateOf(false) }
     var currentLabel by remember(label) { mutableStateOf(label) }
@@ -2501,7 +2749,7 @@ fun EditField(
         ) {
             // Edit label button
             IconButton(
-                onClick = { showLabelEditor = !showLabelEditor },
+                onClick = { doHapticIfNeed(context, prefs); showLabelEditor = !showLabelEditor },
                 modifier = Modifier.padding(top = 8.dp)
             ) {
                 Icon(
@@ -2542,7 +2790,7 @@ fun EditField(
             if (onDelete != null) {
                 IconButton(
                     modifier = Modifier.padding(top = 8.dp),
-                    onClick = onDelete,
+                    onClick = { doHapticIfNeed(context, prefs); onDelete() },
                 ) {
                     Icon(
                         Icons.Rounded.RemoveCircleOutline,
@@ -2574,6 +2822,7 @@ fun EditField(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    doHapticIfNeed(context, prefs)
                                     currentLabel = labelText
                                     onLabelChange?.invoke(labelText, type)
                                     showLabelEditor = false
@@ -2626,9 +2875,12 @@ fun EditField(
                                 ),
                                 trailingIcon = {
                                     IconButton(
-                                        modifier = Modifier.width(72.dp).padding(horizontal = 8.dp),
+                                        modifier = Modifier
+                                            .width(72.dp)
+                                            .padding(horizontal = 8.dp),
                                         onClick = {
                                             if (customLabelText.isNotBlank()) {
+                                                doHapticIfNeed(context, prefs)
                                                 currentLabel = customLabelText
                                                 onLabelChange?.invoke(customLabelText, null) // null means custom type
                                                 showLabelEditor = false
@@ -2655,6 +2907,7 @@ fun EditField(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    doHapticIfNeed(context, prefs)
                                     showCustomLabelInput = true
                                 }
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -2777,7 +3030,12 @@ fun EditFieldDate(
     onLabelChange: ((String, Int?) -> Unit)? = null,
     availableLabels: List<Pair<Int, String>> = emptyList(),
     cornerDp: Dp,
+    showYearInDisplay: Boolean = true,
+    showAgeInDisplay: Boolean = false,
+
 ) {
+    val context = LocalContext.current
+    val prefs: PreferenceManager = koinInject()
     var appeared by remember { mutableStateOf(false) }
     var showLabelEditor by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -2799,12 +3057,12 @@ fun EditFieldDate(
     )
 
     // Convert the YYYY-MM-DD string to milliseconds for the DatePicker
-    val initialDateMillis = remember(value) { stringToMillis(value) }
+    val initialDateMillis = remember(value) { stringToUtcMillis(value) }
     var selectedDateMillis by remember(initialDateMillis) { mutableStateOf(initialDateMillis) }
 
     // Update the external status in the YYYY-MM-DD format
     LaunchedEffect(selectedDateMillis) {
-        val dateString = millisToString(selectedDateMillis, value)
+        val dateString = utcMillisToString(selectedDateMillis, value)
         onValueChange(dateString)
     }
 
@@ -2821,7 +3079,7 @@ fun EditFieldDate(
         ) {
             // Edit label button
             IconButton(
-                onClick = { showLabelEditor = !showLabelEditor },
+                onClick = { doHapticIfNeed(context, prefs); showLabelEditor = !showLabelEditor },
                 modifier = Modifier.padding(top = 8.dp)
             ) {
                 Icon(
@@ -2829,6 +3087,11 @@ fun EditFieldDate(
                     stringResource(R.string.change_label),
                     tint = MaterialTheme.colorScheme.primary
                 )
+            }
+
+            val displayValue = remember(value, showYearInDisplay, showAgeInDisplay) {
+                if (value.isBlank()) ""
+                else formatContactEventDate(value, showYearInDisplay, showAgeInDisplay)
             }
 
             TextField(
@@ -2851,7 +3114,7 @@ fun EditFieldDate(
                         modifier = Modifier.padding(end = 8.dp)
                     )
                 },
-                value = millisToString(selectedDateMillis, value),
+                value = displayValue,
                 onValueChange = {},
                 label = {
                     Row(
@@ -2871,7 +3134,7 @@ fun EditFieldDate(
                     .clickable(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() }
-                    ) { showDatePicker = true },
+                    ) { doHapticIfNeed(context, prefs); showDatePicker = true },
                 shape = if (showLabelEditor) RoundedCornerShape(cornerDp, cornerDp, cornerDp, cardCornerExtraSmall)
                     else RoundedCornerShape(cornerDp),
                 colors = TextFieldDefaults.colors(
@@ -2899,7 +3162,7 @@ fun EditFieldDate(
             if (onDelete != null) {
                 IconButton(
                     modifier = Modifier.padding(top = 8.dp),
-                    onClick = onDelete,
+                    onClick = { doHapticIfNeed(context, prefs); onDelete() },
                 ) {
                     Icon(
                         Icons.Rounded.RemoveCircleOutline,
@@ -2931,6 +3194,7 @@ fun EditFieldDate(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    doHapticIfNeed(context, prefs)
                                     currentLabel = labelText
                                     onLabelChange?.invoke(labelText, type)
                                     showLabelEditor = false
@@ -2983,9 +3247,12 @@ fun EditFieldDate(
                                 ),
                                 trailingIcon = {
                                     IconButton(
-                                        modifier = Modifier.width(72.dp).padding(horizontal = 8.dp),
+                                        modifier = Modifier
+                                            .width(72.dp)
+                                            .padding(horizontal = 8.dp),
                                         onClick = {
                                             if (customLabelText.isNotBlank()) {
+                                                doHapticIfNeed(context, prefs)
                                                 currentLabel = customLabelText
                                                 onLabelChange?.invoke(customLabelText, null)
                                                 showLabelEditor = false
@@ -3012,6 +3279,7 @@ fun EditFieldDate(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    doHapticIfNeed(context, prefs)
                                     showCustomLabelInput = true
                                 }
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -3047,6 +3315,7 @@ fun EditFieldDate(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        doHapticIfNeed(context, prefs)
                         datePickerState.selectedDateMillis?.let { dateMillis ->
                             selectedDateMillis = dateMillis
                         }
@@ -3057,7 +3326,7 @@ fun EditFieldDate(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(onClick = { doHapticIfNeed(context, prefs); showDatePicker = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -3082,6 +3351,9 @@ fun EditEventField(
         Event.TYPE_OTHER to stringResource(R.string.other),
     )
 
+    val isBirthday = label == stringResource(R.string.birthday)
+    val hasYear = !value.startsWith("--") && value.isNotBlank()
+
     EditFieldDate(
         value = value,
         onValueChange = onValueChange,
@@ -3090,7 +3362,9 @@ fun EditEventField(
         onDelete = onDelete,
         onLabelChange = onLabelChange,
         availableLabels = eventTypes,
-        cornerDp = cornerDp
+        cornerDp = cornerDp,
+        showYearInDisplay = if (isBirthday) hasYear else true,
+        showAgeInDisplay = isBirthday && hasYear,
     )
 }
 

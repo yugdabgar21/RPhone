@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import dev.goodwy.rphone.R
+import kotlin.time.Duration.Companion.milliseconds
 
 private val dataStoreScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 private var _sharedDataStore: DataStore<Preferences>? = null
@@ -45,11 +46,15 @@ class PreferenceManager(context: Context) {
     // Internal cache for asynchronous access (populated on initial DataStore collect)
 //    This code does not work in some cases, such as when the app icon is changed
 //    private val _prefsCache = MutableStateFlow<Preferences>(emptyPreferences())
-    // Internal cache for synchronous access
+    // Internal cache for synchronous access with safe timeout on IO dispatcher
     private val _prefsCache = MutableStateFlow<Preferences>(
-        // We perform a blocking read when creating an object,
-        // so that the cache isn't empty during a cold start in onCreate()
-        runBlocking { dataStore.data.first() }
+        runCatching {
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(200.milliseconds) {
+                    dataStore.data.first()
+                }
+            }
+        }.getOrNull() ?: emptyPreferences()
     )
 
     private val _settingsChanged = MutableStateFlow(0)
@@ -120,6 +125,13 @@ class PreferenceManager(context: Context) {
         scope.launch { dataStore.edit { it[intPreferencesKey(key)] = value } }
     }
 
+    fun getLong(key: String, defaultValue: Long): Long =
+        _prefsCache.value[longPreferencesKey(key)] ?: defaultValue
+
+    fun setLong(key: String, value: Long) {
+        scope.launch { dataStore.edit { it[longPreferencesKey(key)] = value } }
+    }
+
     fun getFloat(key: String, defaultValue: Float): Float =
         _prefsCache.value[floatPreferencesKey(key)] ?: defaultValue
 
@@ -132,25 +144,25 @@ class PreferenceManager(context: Context) {
         return _prefsCache.value.asMap().mapKeys { it.key.name }.mapValues { it.value }
     }
 
-    /** Restores preferences from a map, typically from a backup. */
-    fun restoreAllPreferences(preferences: Map<String, Any>) {
-        scope.launch {
-            dataStore.edit { prefs ->
-                preferences.forEach { (key, value) ->
-                    when (value) {
-                        is Boolean -> prefs[booleanPreferencesKey(key)] = value
-                        is Int -> prefs[intPreferencesKey(key)] = value
-                        is Long -> prefs[longPreferencesKey(key)] = value
-                        is Float -> prefs[floatPreferencesKey(key)] = value
-                        is String -> prefs[stringPreferencesKey(key)] = value
-                        is Double -> prefs[floatPreferencesKey(key)] = value.toFloat()
-                        // Handle comma-separated strings that represent Sets (legacy or current backup format)
-                        // If it's a known set key, we might want to handle it specifically, 
-                        // but usually the app reads them as CSV anyway.
-                    }
+    suspend fun getAllPreferencesSuspend(): Map<String, Any> =
+        dataStore.data.first().asMap().mapKeys { it.key.name }.mapValues { it.value }
+
+    suspend fun restoreAllPreferences(preferences: Map<String, Any>) {
+        dataStore.edit { prefs ->
+            preferences.forEach { (key, value) ->
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(key)] = value
+                    is Int -> prefs[intPreferencesKey(key)] = value
+                    is Long -> prefs[longPreferencesKey(key)] = value
+                    is Float -> prefs[floatPreferencesKey(key)] = value
+                    is String -> prefs[stringPreferencesKey(key)] = value
+                    is Double -> prefs[floatPreferencesKey(key)] = value.toFloat()
+                    is Set<*> -> prefs[stringSetPreferencesKey(key)] =
+                        value.mapNotNull { it?.toString() }.toSet()
                 }
             }
         }
+        _prefsCache.value = dataStore.data.first()
     }
 
     /** Returns true if an incoming call from [phoneNumber] should be gated behind biometric. */
@@ -234,6 +246,31 @@ class PreferenceManager(context: Context) {
             appContext.getString(R.string.default_quick_responses_3),
             appContext.getString(R.string.default_quick_responses_4)
         )
+    }
+
+    fun getBlockedPatterns(): List<String> {
+        val raw = getString(KEY_BLOCKED_PATTERNS, null) ?: return emptyList()
+        return try {
+            val array = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.optString(i, "").trim()
+                    if (item.isNotEmpty()) add(item)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setBlockedPatterns(patterns: List<String>) {
+        val cleaned = patterns.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val encoded = org.json.JSONArray(cleaned).toString()
+        val key = stringPreferencesKey(KEY_BLOCKED_PATTERNS)
+        _prefsCache.value = _prefsCache.value.toMutablePreferences().apply {
+            this[key] = encoded
+        }
+        setString(KEY_BLOCKED_PATTERNS, encoded)
     }
 
     fun contactBackgroundIdKey(contactId: String): String {
@@ -323,6 +360,64 @@ class PreferenceManager(context: Context) {
         }
     }
 
+    fun getCallingCardStyle(contactId: String): String? {
+        return try {
+            getString(callingCardStyleIdKey(contactId), null)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun getCallingCardStyleForNumber(numberKey: String): String? {
+        return try {
+            getString(callingCardStyleNumberKey(numberKey), null)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun getCallingCardStyleEntries(): Map<String, String> {
+        return try {
+            _prefsCache.value.asMap()
+                .filterKeys { it.name.startsWith(CALLING_CARD_STYLE_PREFIX) }
+                .mapNotNull { (key, value) ->
+                    val stringValue = value as? String
+                    if (stringValue.isNullOrBlank()) null else key.name to stringValue
+                }
+                .toMap()
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun getCallingCardStyleNumberEntries(): Map<String, String> {
+        return try {
+            _prefsCache.value.asMap()
+                .filterKeys { it.name.startsWith(CALLING_CARD_STYLE_NUMBER_PREFIX) }
+                .mapNotNull { (key, value) ->
+                    val stringValue = value as? String
+                    if (stringValue.isNullOrBlank()) null else {
+                        val numberKey = key.name.removePrefix(CALLING_CARD_STYLE_NUMBER_PREFIX)
+                        numberKey to stringValue
+                    }
+                }
+                .toMap()
+        } catch (e: Exception) { emptyMap() }
+    }
+
+    suspend fun updateCallingCardStyleEntriesSuspend(updates: Map<String, String?>) {
+        if (updates.isEmpty()) return
+        dataStore.edit { prefs ->
+            updates.forEach { (key, value) ->
+                if (key.startsWith(CALLING_CARD_STYLE_PREFIX)) {
+                    val dataStoreKey = stringPreferencesKey(key)
+                    if (value == null) prefs.remove(dataStoreKey)
+                    else prefs[dataStoreKey] = value
+                }
+            }
+        }
+    }
+
     fun getVisibleAccounts(): Set<String>? {
         val str = getString(KEY_VISIBLE_ACCOUNTS, null) ?: return null
         return str.split(",").filter { it.isNotEmpty() }.toSet()
@@ -332,9 +427,65 @@ class PreferenceManager(context: Context) {
         setString(KEY_VISIBLE_ACCOUNTS, accounts.joinToString(","))
     }
 
+    // ── Auto Backup Configuration Helpers ─────────────────────────────────
+    fun isAutoBackupEnabled(): Boolean = getBoolean(KEY_AUTO_BACKUP_ENABLED, false)
+    fun setAutoBackupEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ENABLED, enabled)
+
+    fun getAutoBackupFolderUri(): String? = getString(KEY_AUTO_BACKUP_FOLDER_URI, null)
+    fun setAutoBackupFolderUri(uri: String?) = setString(KEY_AUTO_BACKUP_FOLDER_URI, uri)
+
+    fun getAutoBackupIntervalValue(): Int = getInt(KEY_AUTO_BACKUP_INTERVAL_VALUE, 2)
+    fun setAutoBackupIntervalValue(value: Int) = setInt(KEY_AUTO_BACKUP_INTERVAL_VALUE, value)
+
+    fun getAutoBackupIntervalUnit(): String = getString(KEY_AUTO_BACKUP_INTERVAL_UNIT, "hours") ?: "hours"
+    fun setAutoBackupIntervalUnit(unit: String) = setString(KEY_AUTO_BACKUP_INTERVAL_UNIT, unit)
+
+    fun isAutoBackupItemSettings(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_SETTINGS, true)
+    fun setAutoBackupItemSettings(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_SETTINGS, enabled)
+
+    fun isAutoBackupItemCallingCards(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_CALLING_CARDS, true)
+    fun setAutoBackupItemCallingCards(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_CALLING_CARDS, enabled)
+
+    fun isAutoBackupItemNotes(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_NOTES, true)
+    fun setAutoBackupItemNotes(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_NOTES, enabled)
+
+    fun isAutoBackupItemContacts(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_CONTACTS, false)
+    fun setAutoBackupItemContacts(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_CONTACTS, enabled)
+
+    fun isAutoBackupItemPrivateContacts(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_PRIVATE_CONTACTS, false)
+    fun setAutoBackupItemPrivateContacts(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_PRIVATE_CONTACTS, enabled)
+
+    fun isAutoBackupItemCallLogs(): Boolean = getBoolean(KEY_AUTO_BACKUP_ITEMS_CALL_LOGS, false)
+    fun setAutoBackupItemCallLogs(enabled: Boolean) = setBoolean(KEY_AUTO_BACKUP_ITEMS_CALL_LOGS, enabled)
+
+    fun isAutoDeleteBackupsTimeEnabled(): Boolean = getBoolean(KEY_AUTO_DELETE_BACKUPS_TIME_ENABLED, false)
+    fun setAutoDeleteBackupsTimeEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_DELETE_BACKUPS_TIME_ENABLED, enabled)
+
+    fun getAutoDeleteBackupsTimeValue(): Int = getInt(KEY_AUTO_DELETE_BACKUPS_TIME_VALUE, 7)
+    fun setAutoDeleteBackupsTimeValue(value: Int) = setInt(KEY_AUTO_DELETE_BACKUPS_TIME_VALUE, value)
+
+    fun getAutoDeleteBackupsTimeUnit(): String = getString(KEY_AUTO_DELETE_BACKUPS_TIME_UNIT, "days") ?: "days"
+    fun setAutoDeleteBackupsTimeUnit(unit: String) = setString(KEY_AUTO_DELETE_BACKUPS_TIME_UNIT, unit)
+
+    fun isAutoDeleteBackupsCountEnabled(): Boolean = getBoolean(KEY_AUTO_DELETE_BACKUPS_COUNT_ENABLED, false)
+    fun setAutoDeleteBackupsCountEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_DELETE_BACKUPS_COUNT_ENABLED, enabled)
+
+    fun getAutoDeleteBackupsCountValue(): Int = getInt(KEY_AUTO_DELETE_BACKUPS_COUNT_VALUE, 5)
+    fun setAutoDeleteBackupsCountValue(value: Int) = setInt(KEY_AUTO_DELETE_BACKUPS_COUNT_VALUE, value)
+
     companion object {
         const val CONTACT_BACKGROUND_PREFIX = "contact_background_"
         const val CONTACT_BACKGROUND_NUMBER_PREFIX = "contact_background_num_"
+        const val CALLING_CARD_STYLE_PREFIX = "calling_card_style_"
+        const val CALLING_CARD_STYLE_NUMBER_PREFIX = "calling_card_style_num_"
+
+        fun callingCardStyleIdKey(contactId: String): String {
+            return CALLING_CARD_STYLE_PREFIX + contactId
+        }
+
+        fun callingCardStyleNumberKey(numberKey: String): String {
+            return CALLING_CARD_STYLE_NUMBER_PREFIX + numberKey
+        }
 
         const val KEY_DEFAULT_SIM           = "default_sim"
         const val KEY_DYNAMIC_COLORS        = "dynamic_colors"
@@ -358,6 +509,7 @@ class PreferenceManager(context: Context) {
         const val KEY_BLOCK_METHOD = "block_method"
         const val KEY_BLOCK_LOG_VISIBILITY = "block_log_visibility"
         const val KEY_BLOCK_NOTIFICATION = "block_notification"
+        const val KEY_BLOCKED_PATTERNS = "blocked_patterns"
         const val KEY_VIBRATE_ON_ANSWER = "vibrate_on_answer"
         const val KEY_VIBRATE_ON_HANGUP = "vibrate_on_hangup"
         const val KEY_DIALPAD_STYLE = "dialpad_style"
@@ -424,6 +576,9 @@ class PreferenceManager(context: Context) {
         const val KEY_AUTO_DECLINE_NON_CONTACTS = "auto_decline_non_contacts"
         const val KEY_DUAL_SIM_DIALPAD_BUTTONS = "dual_sim_dialpad_buttons"
 
+        const val KEY_CALL_LOG_LIMIT = "call_log_limit"
+        const val CALL_LOG_LIMIT_DEFAULT = 1000
+        const val KEY_AUTO_PASTE_CLIPBOARD = "auto_paste_clipboard"
         const val KEY_CALL_ANALYTICS_TRACKING = "call_analytics_tracking"
 
         // Ever
@@ -472,6 +627,23 @@ class PreferenceManager(context: Context) {
         const val KEY_FLOATING_CALL            = "floating_ongoing_call"
         const val KEY_FLOATING_BUBBLE_X         = "floating_bubble_x"
         const val KEY_FLOATING_BUBBLE_Y         = "floating_bubble_y"
+        // ── Auto Backup Configuration ───────────────────────────────────────
+        const val KEY_AUTO_BACKUP_ENABLED              = "auto_backup_enabled"
+        const val KEY_AUTO_BACKUP_FOLDER_URI           = "auto_backup_folder_uri"
+        const val KEY_AUTO_BACKUP_INTERVAL_VALUE       = "auto_backup_interval_value" // default: 2
+        const val KEY_AUTO_BACKUP_INTERVAL_UNIT        = "auto_backup_interval_unit"  // default: "hours"
+        const val KEY_AUTO_BACKUP_ITEMS_SETTINGS       = "auto_backup_items_settings"
+        const val KEY_AUTO_BACKUP_ITEMS_CALLING_CARDS  = "auto_backup_items_calling_cards"
+        const val KEY_AUTO_BACKUP_ITEMS_NOTES          = "auto_backup_items_notes"
+        const val KEY_AUTO_BACKUP_ITEMS_CONTACTS       = "auto_backup_items_contacts"
+        const val KEY_AUTO_BACKUP_ITEMS_PRIVATE_CONTACTS = "auto_backup_items_private_contacts"
+        const val KEY_AUTO_BACKUP_ITEMS_CALL_LOGS      = "auto_backup_items_call_logs"
+        // Auto Delete Backups Configuration
+        const val KEY_AUTO_DELETE_BACKUPS_TIME_ENABLED = "auto_delete_backups_time_enabled"
+        const val KEY_AUTO_DELETE_BACKUPS_TIME_VALUE   = "auto_delete_backups_time_value" // default: 7
+        const val KEY_AUTO_DELETE_BACKUPS_TIME_UNIT    = "auto_delete_backups_time_unit"  // default: "days"
+        const val KEY_AUTO_DELETE_BACKUPS_COUNT_ENABLED = "auto_delete_backups_count_enabled"
+        const val KEY_AUTO_DELETE_BACKUPS_COUNT_VALUE   = "auto_delete_backups_count_value" // default: 5
         // Tab Sections visibility
         const val KEY_TAB_SHOW_FAVORITES       = "tab_show_favorites"
         const val KEY_TAB_SHOW_CALLS           = "tab_show_calls"
@@ -519,9 +691,25 @@ class PreferenceManager(context: Context) {
         const val KEY_AVATAR_FRAME             = "avatar_frame"
         const val KEY_HIGH_SCORE               = "horse_game_high_score"
         const val KEY_ALWAYS_FULLSCREEN_CALLS  = "always_fullscreen_calls"
+        const val KEY_OPEN_CALL_SCREEN_FROM_NOTIFICATION  = "open_call_screen_from_notification"
         const val KEY_DIALPAD_ANIMATION        = "dialpad_animation_enabled"
+        const val KEY_DIALPAD_HIDE_LETTERS     = "dialpad_hide_letters"
         const val KEY_HIDE_VOICE_SEARCH        = "hide_voice_search"
+        const val KEY_INCLUDE_DAY_OF_WEEK      = "include_day_of_week"
+
+        const val KEY_FSI_BANNER_SNOOZED_UNTIL = "fsi_banner_snoozed_until"
     }
+
+    fun isAlwaysFullscreenCalls(): Boolean = getBoolean(KEY_ALWAYS_FULLSCREEN_CALLS, false)
+    fun setAlwaysFullscreenCalls(enabled: Boolean) = setBoolean(KEY_ALWAYS_FULLSCREEN_CALLS, enabled)
+    fun isOpenCallScreen(): Boolean = getBoolean(KEY_OPEN_CALL_SCREEN_FROM_NOTIFICATION, true)
+    fun setOpenCallScreen(enabled: Boolean) = setBoolean(KEY_OPEN_CALL_SCREEN_FROM_NOTIFICATION, enabled)
+
+    fun getCallLogLimit(): Int = getInt(KEY_CALL_LOG_LIMIT, CALL_LOG_LIMIT_DEFAULT)
+    fun setCallLogLimit(limit: Int) = setInt(KEY_CALL_LOG_LIMIT, limit)
+
+    fun isAutoPasteClipboardEnabled(): Boolean = getBoolean(KEY_AUTO_PASTE_CLIPBOARD, false)
+    fun setAutoPasteClipboardEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_PASTE_CLIPBOARD, enabled)
 
     fun isCallAnalyticsTrackingEnabled(): Boolean = getBoolean(KEY_CALL_ANALYTICS_TRACKING, true)
     fun setCallAnalyticsTrackingEnabled(enabled: Boolean) = setBoolean(KEY_CALL_ANALYTICS_TRACKING, enabled)
@@ -539,11 +727,6 @@ class PreferenceManager(context: Context) {
     fun isHiddenContactsVisible(): Boolean = getBoolean(KEY_HIDDEN_CONTACTS_VISIBLE, false)
     fun setHiddenContactsVisible(visible: Boolean) = setBoolean(KEY_HIDDEN_CONTACTS_VISIBLE, visible)
 
-    fun getFloatingBarRoundness(): Int = getInt(KEY_FLOATING_BAR_ROUNDNESS, DEFAULT_FLOATING_BAR_ROUNDNESS)
-    fun setFloatingBarRoundness(roundness: Int) = setInt(KEY_FLOATING_BAR_ROUNDNESS, roundness)
-
-    fun isFloatingBarBlurEnabled(): Boolean = isUiBlurEnabled()
-    fun setFloatingBarBlurEnabled(enabled: Boolean) = setUiBlurEnabled(enabled)
     fun isUiBlurEnabled(): Boolean = getBoolean(KEY_UI_BLUR, getBoolean(KEY_FLOATING_BAR_BLUR, false))
     fun setUiBlurEnabled(enabled: Boolean) {
         setBoolean(KEY_UI_BLUR, enabled)
@@ -561,27 +744,6 @@ class PreferenceManager(context: Context) {
 
     fun getSwipeLeftSecondAction(): Int = getInt(KEY_SWIPE_LEFT_SECOND_ACTION, SWIPE_ACTION_DELETE)
     fun setSwipeLeftSecondAction(action: Int) = setInt(KEY_SWIPE_LEFT_SECOND_ACTION, action)
-
-    fun isSupporter(): Boolean = getBoolean(KEY_IS_SUPPORTER, false)
-    fun setSupporter(isSupporter: Boolean) = setBoolean(KEY_IS_SUPPORTER, isSupporter)
-
-    fun isPostCallScreenEnabled(): Boolean = getBoolean(KEY_POST_CALL_SCREEN, true)
-    fun setPostCallScreenEnabled(enabled: Boolean) = setBoolean(KEY_POST_CALL_SCREEN, enabled)
-
-    fun isMissedCallCardEnabled(): Boolean = getBoolean(KEY_MISSED_CALL_CARD, true)
-    fun setMissedCallCardEnabled(enabled: Boolean) = setBoolean(KEY_MISSED_CALL_CARD, enabled)
-
-    fun isAutoDeclineUnknownEnabled(): Boolean = getBoolean(KEY_AUTO_DECLINE_UNKNOWN, false)
-    fun setAutoDeclineUnknownEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_DECLINE_UNKNOWN, enabled)
-
-    fun isAutoDeclineNonContactsEnabled(): Boolean = getBoolean(KEY_AUTO_DECLINE_NON_CONTACTS, false)
-    fun setAutoDeclineNonContactsEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_DECLINE_NON_CONTACTS, enabled)
-
-    fun isDualSimDialpadButtonsEnabled(): Boolean = getBoolean(KEY_DUAL_SIM_DIALPAD_BUTTONS, false)
-    fun setDualSimDialpadButtonsEnabled(enabled: Boolean) = setBoolean(KEY_DUAL_SIM_DIALPAD_BUTTONS, enabled)
-
-    fun isAutoSpeakerProximityEnabled(): Boolean = getBoolean(KEY_AUTO_SPEAKER_PROXIMITY, false)
-    fun setAutoSpeakerProximityEnabled(enabled: Boolean) = setBoolean(KEY_AUTO_SPEAKER_PROXIMITY, enabled)
 
     fun isContactsTrashEnabled(): Boolean = getBoolean(KEY_CONTACTS_TRASH_ENABLED, true)
     fun setContactsTrashEnabled(enabled: Boolean) = setBoolean(KEY_CONTACTS_TRASH_ENABLED, enabled)

@@ -47,6 +47,11 @@
     <string name="add">הוסף</string>
     <string name="use_number">השתמש במספר: %s</string>
     <string name="scroll_to_top">גלול למעלה</string>
+    <string name="details">פרטים</string>
+    <string name="saved">נשמר</string>
+    <string name="save_failed">השמירה נכשלה</string>
+    <string name="warning">אזהרה</string>
+    <string name="edit_number_before_call">ערוך מספר לפני חיוג</string>
 
     <!-- Search -->
     <string name="search">חיפוש</string>
@@ -145,7 +150,7 @@
     <!-- Contributors -->
     <string name="contributors">תורמים</string>
     <string name="development_team">צוות הפיתוח</string>
-    <string name="apps_that_inspired_us">אפליקציות שנתנו לנו השראה</string>
+    <string name="origin_and_credits">מקור ותודות</string>
 
     <!-- Settings -->
     <string name="settings">הגדרות</string>
@@ -203,6 +208,7 @@
     <string name="incoming_call_ui_vertical_swipe">החלקה אנכית</string>
     <string name="dialpad_animations">אנימציות לוח חיוג</string>
     <string name="dialpad_animations_subtitle">הצג אנימציות בעת הקלדת ספרות</string>
+    <string name="hide_dialpad_letters">הסתר אותיות בלוח החיוג</string>
     <string name="hide_voice_search">הסתר חיפוש קולי</string>
     <string name="hide_voice_search_subtitle">מסתיר את כפתור החיפוש הקולי</string>
 
@@ -259,6 +265,9 @@
     <string name="auto_speaker_subtitle">עבור אוטומטית לרמקול כאשר הטלפון רחוק מהאוזן, ובחזרה לאפרכסת כאשר הוא קרוב</string>
     <string name="fullscreen_calls">שיחות במסך מלא</string>
     <string name="fullscreen_calls_subtitle">שיחות נכנסות מוצגות תמיד במצב מסך מלא</string>
+    <string name="fullscreen_calls_off_subtitle">שיחות נכנסות מוצגות כהתראה כשאפשר</string>
+    <string name="open_call_screen_from_notification">פתח את מסך השיחה לאחר מענה</string>
+    <string name="open_call_screen_from_notification_subtitle">הצג את מסך השיחה כשאתה עונה מהתראה. כבה כדי להישאר באפליקציה הנוכחית</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">חיוג מהיר</string>
@@ -268,6 +277,17 @@
     <string name="settings_speed_dial_not_assigned">לא הוקצה</string>
     <string name="settings_speed_dial_no_number">אין מספר</string>
     <string name="settings_speed_dial_open">לפתוח את הגדרות החיוג המהיר?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">מגבלת שיחות אחרונות</string>
+    <string name="settings_call_log_limit_supporting">הגבל את מספר רשומות יומן השיחות האחרונות שנטענות כדי לשפר את מהירות הטעינה והביצועים</string>
+    <string name="settings_call_log_limit_100">100 שיחות</string>
+    <string name="settings_call_log_limit_250">250 שיחות</string>
+    <string name="settings_call_log_limit_500">500 שיחות</string>
+    <string name="settings_call_log_limit_1000">1,000 שיחות</string>
+    <string name="settings_call_log_limit_unlimited">ללא הגבלה</string>
+    <string name="settings_include_day_of_week">הצג יום בשבוע בכותרות תאריך</string>
+    <string name="settings_include_day_of_week_supporting">מוסיף את יום השבוע לכותרות התאריך בשיחות האחרונות שלך</string>
 
     <string name="quick_response">תגובה מהירה</string>
     <string name="quick_responses">תגובות מהירות</string>
@@ -535,8 +555,35 @@
     <string name="settings_call_default_background">רקע שיחה ברירת מחדל</string>
     <string name="settings_call_default_background_set">תמונה מותאמת אישית מוצגת בכל שיחה</string>
     <string name="settings_call_default_background_none">לא הוגדר — שיחות משתמשות בערכת הנושא של האפליקציה</string>
-    <string name="settings_interface_hide_avatar_with_bg">הסתר תמונת פרופיל כאשר רקע זמין</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">הסתר את אווטאר המתקשר במסך השיחה כאשר רקע שיחה פעיל</string>
+    <string name="settings_interface_hide_avatar_with_bg">הסתר תמונת פרופיל עם רקע ברירת מחדל</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">רקעי שיחה מותאמים אישית תמיד מסתירים את אווטאר המתקשר. הגדרה זו חלה רק על רקע ברירת המחדל</string>
+    <string name="calling_card_customize_title">התאם אישית</string>
+    <string name="calling_card_next">הבא</string>
+    <string name="calling_card_no_photo">לא נבחרה תמונה</string>
+    <string name="calling_card_photo_preview">התמונה שנבחרה למסך השיחה</string>
+    <string name="calling_card_action_camera">מצלמה</string>
+    <string name="calling_card_action_gallery">גלריה</string>
+    <string name="calling_card_action_google_photos">Google תמונות</string>
+    <string name="calling_card_action_remove">הסר</string>
+    <string name="calling_card_camera_unavailable">אין אפליקציית מצלמה זמינה במכשיר זה.</string>
+    <string name="calling_card_camera_failed">לא ניתן היה לשמור את התמונה. נסה שוב.</string>
+    <string name="calling_card_image_unreadable">לא ניתן היה לפתוח את התמונה. בחר תמונה אחרת.</string>
+    <string name="calling_card_google_photos_not_installed">Google תמונות אינו מותקן.</string>
+    <string name="calling_card_google_photos_use_gallery">השתמש בגלריה</string>
+    <string name="calling_card_color_default">ערכת נושא</string>
+    <string name="calling_card_style_customized">גופן וצבע טקסט מותאמים אישית</string>
+    <string name="calling_card_font_system">ברירת מחדל</string>
+    <string name="calling_card_overrides_title">רקעים וסגנונות שיחה</string>
+    <string name="calling_card_overrides_subtitle">נהל רקעים וסגנונות עבור אנשי קשר ומספרים</string>
+    <string name="calling_card_overrides_numbers">מספרים</string>
+    <string name="calling_card_overrides_empty">אין עדיין רקעים או סגנונות מותאמים אישית</string>
+    <string name="calling_card_override_badge_background">רקע</string>
+    <string name="calling_card_override_badge_style">סגנון</string>
+    <string name="calling_card_override_deleted">ההתאמה האישית הוסרה</string>
+    <string name="calling_card_override_saved">ההתאמה האישית נשמרה</string>
+    <string name="calling_card_override_save_failed">לא ניתן היה לשמור את הרקע</string>
+    <string name="calling_card_override_unknown_contact">איש קשר #%1$s</string>
+    <string name="calling_card_sync_warning_message">מראה מסך השיחה נשמר רק באפליקציה זו. הוא אינו מסונכרן עם אנשי קשר של Google או פנקסי כתובות אחרים, מכיוון שאין להם שדה לכך. שינויים כאן משפיעים רק על שיחות באפליקציה זו. כדי להעביר הגדרות אלה ותמונות רקע להתקן אחר, השתמש בגיבוי ושחזור.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">הוסף למסך הבית</string>
@@ -622,6 +669,9 @@
     <string name="contacts_permission">נדרשת הרשאת אנשי קשר</string>
     <string name="contacts_permission_description">כדי להציג את אנשי הקשר שלך, אפשר הרשאת אנשי קשר.</string>
     <string name="search_contacts_permission_description">כדי לחפש באנשי הקשר שלך ולזהות שיחות נכנסות, אפשר הרשאת אנשי קשר.</string>
+    <string name="save_local_blocked_by_system">לא ניתן לשמור איש קשר מקומי: חשבון ברירת המחדל של המערכת לאנשי קשר חדשים מוגדר כחשבון ענן. שנה זאת בהגדרות המערכת או בחר חשבון אחר.</string>
+    <string name="fsi_banner_title">שיחות במסך מלא מוגבלות</string>
+    <string name="fsi_banner_message">ייתכן ששיחות נכנסות לא יוצגו כראוי במסך הנעילה. אפשר התראות במסך מלא כדי שהשיחות יופיעו כראוי כשהמסך נעול.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">מספר הטלפון המוגדר כברירת מחדל נמחק</string>
@@ -705,17 +755,100 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">גיבוי ושחזור</string>
-    <string name="restoring_backup">משחזר גיבוי…</string>
-    <string name="backup_created">גיבוי נוצר</string>
-    <string name="backup_created_description">הגיבוי נשמר ב: %s</string>
-    <string name="restore_complete">השחזור הושלם</string>
-    <string name="restore_complete_description">הנתונים שלך שוחזרו בהצלחה. אנא הפעל מחדש את האפליקציה.</string>
-    <string name="operation_failed">הפעולה נכשלה</string>
+    <string name="backup_and_restore_supporting">שמור הגדרות אפליקציה, רקעי שיחות, אנשי קשר ויומני שיחות לקובץ</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">צור גיבוי</string>
-    <string name="create_backup_subtitle">שמור תצורת אפליקציה והערות שיחה</string>
-    <string name="failed_to_create_backup">נכשל ביצירת גיבוי</string>
     <string name="restore_backup">שחזר גיבוי</string>
-    <string name="restore_backup_subtitle">שחזר תצורת אפליקציה והערות שיחה</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">בחר אילו נתונים לכלול בקובץ הגיבוי שלך</string>
+    <string name="backup_settings_supporting">העדפות אפליקציה, כולל גופנים מותאמים אישית (מראה מסך השיחה מגובה בנפרד)</string>
+    <string name="backup_contacts_supporting">רשימת אנשי קשר של המכשיר ומקומיים</string>
+    <string name="backup_private_contacts_supporting">אנשי קשר פרטיים המאוחסנים רק באפליקציה זו (לא בספר הכתובות של המערכת)</string>
+    <string name="backup_call_backgrounds_title">מראה מסך השיחה</string>
+    <string name="backup_call_backgrounds_supporting">רקעים וסגנונות של אנשי קשר (גופן, צבע, טשטוש), מראה ברירת המחדל של מסך השיחה וכל קובצי תמונות הרקע</string>
+    <string name="backup_call_logs_supporting">היסטוריית שיחות ויומנים של המכשיר</string>
+    <string name="backup_call_notes_supporting">הערות אנשי קשר והערות עצמאיות כלליות</string>
+    <string name="backup_share_button">שתף גיבוי</string>
+    <string name="backup_save_button">שמור גיבוי</string>
+    <string name="backup_auto_backup_title">גיבוי אוטומטי</string>
+    <string name="backup_auto_backup_enabled">מופעל · גיבויים אוטומטיים מתוזמנים</string>
+    <string name="backup_auto_backup_disabled">מושבת · הגדר גיבויים אוטומטיים</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">הגדרות גיבוי אוטומטי</string>
+    <string name="auto_backup_enabled_supporting">גיבוי אוטומטי מופעל</string>
+    <string name="auto_backup_disabled_supporting">הפעל כדי ליצור גיבויים אוטומטיים של הנתונים שלך</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">תיקיית גיבויים</string>
+    <string name="auto_backup_folder_none">לא נבחרה תיקייה</string>
+    <string name="auto_backup_folder_none_hint">לא נבחרה תיקייה • הקש כדי לבחור תיקיית גיבויים</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">מה לגבות</string>
+    <string name="auto_backup_what_summary_none">לא נבחר דבר</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">גיבוי כל:</string>
+    <string name="auto_backup_interval_value_label">ערך</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">דקה</item>
+        <item quantity="two">שתי דקות</item>
+        <item quantity="many">דקות</item>
+        <item quantity="other">דקות</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">שעה</item>
+        <item quantity="two">שעתיים</item>
+        <item quantity="many">שעות</item>
+        <item quantity="other">שעות</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">יום</item>
+        <item quantity="two">יומיים</item>
+        <item quantity="many">ימים</item>
+        <item quantity="other">ימים</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">מחיקה אוטומטית של גיבויים</string>
+    <string name="auto_backup_delete_by_time_title">מחק גיבויים אוטומטית לפי גיל</string>
+    <string name="auto_backup_delete_by_time_supporting">מחק גיבויים ישנים מ:</string>
+    <string name="auto_backup_delete_amount_label">כמות</string>
+    <string name="auto_backup_delete_by_count_title">מחק גיבויים אוטומטית לפי מספר</string>
+    <string name="auto_backup_delete_by_count_supporting">מספר גיבויים מקסימלי לשמירה:</string>
+    <string name="auto_backup_delete_count_label">מספר</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">בחר קובץ גיבוי .rphone מהאחסון שלך</string>
+    <string name="restore_no_file_selected">לא נבחר קובץ גיבוי</string>
+    <string name="restore_tap_to_choose">הקש כדי לבחור קובץ גיבוי לשחזור</string>
+    <string name="restore_tap_to_choose_another">הקש כדי לבחור קובץ גיבוי אחר לשחזור</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">בחר פריטים לשחזור מקובץ זה</string>
+    <string name="restore_not_in_backup">לא קיים בגיבוי זה</string>
+    <string name="restore_selected_button">שחזר נבחרים</string>
+    <string name="restore_backup_version">גרסת גיבוי: %1$d</string>
+    <string name="restore_backup_created_at">נוצר: %1$s</string>
+    <string name="restore_backup_newer_version_warning">גיבוי זה נוצר על ידי גרסת אפליקציה חדשה יותר (גיבוי v%1$d, אפליקציה v%2$d). ייתכן שחלק מהנתונים לא ישוחזרו כראוי.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">יוצר גיבוי…</string>
+    <string name="backup_creating_message">אנא המתן בזמן שארכיון הגיבוי שלך נוצר.</string>
+    <string name="backup_restoring_title">משחזר גיבוי…</string>
+    <string name="backup_restoring_message">אנא המתן בזמן שהנתונים שנבחרו משוחזרים.</string>
+    <string name="backup_success_title">גיבוי נוצר</string>
+    <string name="backup_success_message">קובץ הגיבוי שלך נוצר בהצלחה:\n%1$s</string>
+    <string name="restore_success_title">השחזור הושלם</string>
+    <string name="restore_success_message">הנתונים וההגדרות שלך שוחזרו בהצלחה. מומלץ להפעיל מחדש את האפליקציה כדי להחיל את כל השינויים החזותיים.</string>
+    <string name="backup_error_title">הפעולה נכשלה</string>
+    <string name="backup_error_save">שמירת הגיבוי נכשלה</string>
+    <string name="backup_error_create">יצירת הגיבוי נכשלה</string>
+    <string name="backup_error_restore">השחזור נכשל</string>
+    <string name="backup_error_read_file">קריאת קובץ הגיבוי נכשלה</string>
+    <string name="backup_error_unknown">שגיאה לא ידועה במהלך השחזור</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">מצב כיס פעיל</string>

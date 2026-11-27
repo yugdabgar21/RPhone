@@ -46,6 +46,11 @@
     <string name="add">Aggiungi</string>
     <string name="use_number">Usa numero: %s</string>
     <string name="scroll_to_top">Scorri in alto</string>
+    <string name="details">Dettagli</string>
+    <string name="saved">Salvato</string>
+    <string name="save_failed">Salvataggio non riuscito</string>
+    <string name="warning">Avviso</string>
+    <string name="edit_number_before_call">Modifica numero prima di chiamare</string>
 
     <!-- Search -->
     <string name="search">Cerca</string>
@@ -143,7 +148,7 @@
     <!-- Contributors -->
     <string name="contributors">Collaboratori</string>
     <string name="development_team">Team di sviluppo</string>
-    <string name="apps_that_inspired_us">App che ci hanno ispirato</string>
+    <string name="origin_and_credits">Origine e ringraziamenti</string>
 
     <!-- Settings -->
     <string name="settings">Impostazioni</string>
@@ -201,6 +206,7 @@
     <string name="incoming_call_ui_vertical_swipe">Scorrimento verticale</string>
     <string name="dialpad_animations">Animazioni tastierino</string>
     <string name="dialpad_animations_subtitle">Mostra animazioni durante la digitazione dei numeri</string>
+    <string name="hide_dialpad_letters">Nascondi le lettere sul tastierino</string>
     <string name="hide_voice_search">Nascondi ricerca vocale</string>
     <string name="hide_voice_search_subtitle">Nasconde il pulsante di ricerca vocale</string>
 
@@ -257,6 +263,9 @@
     <string name="auto_speaker_subtitle">Passa automaticamente all\'altoparlante quando il telefono è lontano dall\'orecchio e torna alla capsula quando è vicino</string>
     <string name="fullscreen_calls">Chiamate a schermo intero</string>
     <string name="fullscreen_calls_subtitle">Le chiamate in entrata vengono sempre visualizzate a schermo intero</string>
+    <string name="fullscreen_calls_off_subtitle">Le chiamate in entrata vengono visualizzate come notifica quando possibile</string>
+    <string name="open_call_screen_from_notification">Apri la schermata di chiamata dopo aver risposto</string>
+    <string name="open_call_screen_from_notification_subtitle">Mostra la schermata di chiamata quando rispondi da una notifica. Disattiva per rimanere nell\'app corrente</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Composizione rapida</string>
@@ -266,6 +275,17 @@
     <string name="settings_speed_dial_not_assigned">Non assegnato</string>
     <string name="settings_speed_dial_no_number">Nessun numero</string>
     <string name="settings_speed_dial_open">Aprire le impostazioni della composizione rapida?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">Limite chiamate recenti</string>
+    <string name="settings_call_log_limit_supporting">Limita il numero di voci recenti del registro chiamate caricate per migliorare la velocità di caricamento e le prestazioni</string>
+    <string name="settings_call_log_limit_100">100 chiamate</string>
+    <string name="settings_call_log_limit_250">250 chiamate</string>
+    <string name="settings_call_log_limit_500">500 chiamate</string>
+    <string name="settings_call_log_limit_1000">1.000 chiamate</string>
+    <string name="settings_call_log_limit_unlimited">Illimitato</string>
+    <string name="settings_include_day_of_week">Mostra giorno della settimana nelle intestazioni delle date</string>
+    <string name="settings_include_day_of_week_supporting">Aggiunge il giorno della settimana alle intestazioni delle date nelle tue chiamate recenti</string>
 
     <string name="quick_response">Risposta rapida</string>
     <string name="quick_responses">Risposte rapide</string>
@@ -535,8 +555,35 @@
     <string name="settings_call_default_background">Sfondo chiamata predefinito</string>
     <string name="settings_call_default_background_set">Un\'immagine personalizzata viene mostrata a ogni chiamata</string>
     <string name="settings_call_default_background_none">Non impostato — le chiamate usano il tema dell\'app</string>
-    <string name="settings_interface_hide_avatar_with_bg">Nascondi immagine del profilo quando è disponibile uno sfondo</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Nascondi l\'avatar del chiamante nella schermata di chiamata quando è attivo uno sfondo di chiamata</string>
+    <string name="settings_interface_hide_avatar_with_bg">Nascondi immagine del profilo con lo sfondo predefinito</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Gli sfondi di chiamata personalizzati nascondono sempre l\'avatar del chiamante. Questa impostazione si applica solo allo sfondo predefinito</string>
+    <string name="calling_card_customize_title">Personalizza</string>
+    <string name="calling_card_next">Avanti</string>
+    <string name="calling_card_no_photo">Nessuna foto selezionata</string>
+    <string name="calling_card_photo_preview">Foto selezionata per la schermata di chiamata</string>
+    <string name="calling_card_action_camera">Fotocamera</string>
+    <string name="calling_card_action_gallery">Galleria</string>
+    <string name="calling_card_action_google_photos">Google Foto</string>
+    <string name="calling_card_action_remove">Rimuovi</string>
+    <string name="calling_card_camera_unavailable">Nessuna app fotocamera disponibile su questo dispositivo.</string>
+    <string name="calling_card_camera_failed">Impossibile salvare quella foto. Riprova.</string>
+    <string name="calling_card_image_unreadable">Impossibile aprire quell\'immagine. Scegline un\'altra.</string>
+    <string name="calling_card_google_photos_not_installed">Google Foto non è installato.</string>
+    <string name="calling_card_google_photos_use_gallery">Usa galleria</string>
+    <string name="calling_card_color_default">Tema</string>
+    <string name="calling_card_style_customized">Carattere e colore del testo personalizzati</string>
+    <string name="calling_card_font_system">Predefinito</string>
+    <string name="calling_card_overrides_title">Sfondi e stili di chiamata</string>
+    <string name="calling_card_overrides_subtitle">Gestisci sfondi e stili per contatti e numeri</string>
+    <string name="calling_card_overrides_numbers">Numeri</string>
+    <string name="calling_card_overrides_empty">Nessuno sfondo o stile personalizzato</string>
+    <string name="calling_card_override_badge_background">Sfondo</string>
+    <string name="calling_card_override_badge_style">Stile</string>
+    <string name="calling_card_override_deleted">Personalizzazione rimossa</string>
+    <string name="calling_card_override_saved">Personalizzazione salvata</string>
+    <string name="calling_card_override_save_failed">Impossibile salvare lo sfondo</string>
+    <string name="calling_card_override_unknown_contact">Contatto #%1$s</string>
+    <string name="calling_card_sync_warning_message">L\'aspetto della schermata di chiamata è memorizzato solo in questa app. Non viene sincronizzato con Google Contatti o altre rubriche, perché non dispongono di un campo dedicato. Le modifiche qui influiscono solo sulle chiamate in questa app. Per trasferire queste impostazioni e le immagini di sfondo su un altro dispositivo, usa Backup e ripristino.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Aggiungi alla schermata Home</string>
@@ -619,6 +666,9 @@
     <string name="contacts_permission">Autorizzazione contatti richiesta</string>
     <string name="contacts_permission_description">Per visualizzare i tuoi contatti, consenti l\'autorizzazione ai contatti.</string>
     <string name="search_contacts_permission_description">Per cercare nei tuoi contatti e identificare le chiamate in entrata, consenti l\'autorizzazione ai contatti.</string>
+    <string name="save_local_blocked_by_system">Impossibile salvare un contatto locale: l\'account predefinito di sistema per i nuovi contatti è impostato su un account cloud. Modificalo nelle impostazioni di sistema o scegli un altro account.</string>
+    <string name="fsi_banner_title">Le chiamate a schermo intero sono limitate</string>
+    <string name="fsi_banner_message">Le chiamate in entrata potrebbero non essere visualizzate correttamente sulla schermata di blocco. Consenti le notifiche a schermo intero affinché le chiamate appaiano correttamente quando lo schermo è bloccato.</string>
 
     <!-- Default  -->
     <string name="default_phone_number_cleared">Numero di telefono predefinito cancellato</string>
@@ -702,17 +752,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Backup e ripristino</string>
-    <string name="restoring_backup">Ripristino del backup…</string>
-    <string name="backup_created">Backup creato</string>
-    <string name="backup_created_description">Backup salvato in: %s</string>
-    <string name="restore_complete">Ripristino completato</string>
-    <string name="restore_complete_description">I tuoi dati sono stati ripristinati con successo. Riavvia l\'app.</string>
-    <string name="operation_failed">Operazione non riuscita</string>
+    <string name="backup_and_restore_supporting">Salva le impostazioni dell\'app, gli sfondi delle chiamate, i contatti e i registri delle chiamate in un file</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Crea backup</string>
-    <string name="create_backup_subtitle">Salva configurazione dell\'app e note di chiamata</string>
-    <string name="failed_to_create_backup">Impossibile creare il backup</string>
     <string name="restore_backup">Ripristina backup</string>
-    <string name="restore_backup_subtitle">Ripristina configurazione dell\'app e note di chiamata</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Seleziona i dati da includere nel tuo file di backup</string>
+    <string name="backup_settings_supporting">Preferenze dell\'app, inclusi i caratteri personalizzati (l\'aspetto della schermata di chiamata viene salvato separatamente)</string>
+    <string name="backup_contacts_supporting">Elenco contatti del dispositivo e locali</string>
+    <string name="backup_private_contacts_supporting">Contatti privati archiviati solo in questa app (non nella rubrica di sistema)</string>
+    <string name="backup_call_backgrounds_title">Aspetto della schermata di chiamata</string>
+    <string name="backup_call_backgrounds_supporting">Sfondi e stili dei contatti (carattere, colore, sfocatura), l\'aspetto predefinito della schermata di chiamata e tutti i file immagine di sfondo</string>
+    <string name="backup_call_logs_supporting">Cronologia e registri delle chiamate del dispositivo</string>
+    <string name="backup_call_notes_supporting">Note dei contatti e note autonome generali</string>
+    <string name="backup_share_button">Condividi backup</string>
+    <string name="backup_save_button">Salva backup</string>
+    <string name="backup_auto_backup_title">Backup automatico</string>
+    <string name="backup_auto_backup_enabled">Attivato · Backup automatici pianificati</string>
+    <string name="backup_auto_backup_disabled">Disattivato · Configura backup automatici</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Impostazioni backup automatico</string>
+    <string name="auto_backup_enabled_supporting">Il backup automatico è attivo</string>
+    <string name="auto_backup_disabled_supporting">Attiva per creare backup automatici dei tuoi dati</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Cartella di backup</string>
+    <string name="auto_backup_folder_none">Nessuna cartella selezionata</string>
+    <string name="auto_backup_folder_none_hint">Nessuna cartella selezionata • Tocca per scegliere una cartella di backup</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">Cosa includere nel backup</string>
+    <string name="auto_backup_what_summary_none">Nessuna selezione</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Esegui backup ogni:</string>
+    <string name="auto_backup_interval_value_label">Valore</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Minuto</item>
+        <item quantity="other">Minuti</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Ora</item>
+        <item quantity="other">Ore</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">Giorno</item>
+        <item quantity="other">Giorni</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Eliminazione automatica dei backup</string>
+    <string name="auto_backup_delete_by_time_title">Elimina automaticamente i backup per età</string>
+    <string name="auto_backup_delete_by_time_supporting">Elimina i backup più vecchi di:</string>
+    <string name="auto_backup_delete_amount_label">Quantità</string>
+    <string name="auto_backup_delete_by_count_title">Elimina automaticamente i backup per quantità</string>
+    <string name="auto_backup_delete_by_count_supporting">Numero massimo di backup da conservare:</string>
+    <string name="auto_backup_delete_count_label">Numero</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Seleziona un file di backup .rphone dalla tua memoria</string>
+    <string name="restore_no_file_selected">Nessun file di backup selezionato</string>
+    <string name="restore_tap_to_choose">Tocca per scegliere un file di backup da ripristinare</string>
+    <string name="restore_tap_to_choose_another">Tocca per scegliere un altro file di backup da ripristinare</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">Seleziona gli elementi da ripristinare da questo file</string>
+    <string name="restore_not_in_backup">Non presente in questo backup</string>
+    <string name="restore_selected_button">Ripristina selezionati</string>
+    <string name="restore_backup_version">Versione backup: %1$d</string>
+    <string name="restore_backup_created_at">Creato: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Questo backup è stato creato da una versione più recente dell\'app (backup v%1$d, app v%2$d). Alcuni dati potrebbero non essere ripristinati correttamente.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">Creazione backup…</string>
+    <string name="backup_creating_message">Attendere mentre viene creato l\'archivio di backup.</string>
+    <string name="backup_restoring_title">Ripristino backup…</string>
+    <string name="backup_restoring_message">Attendere mentre vengono ripristinati i dati selezionati.</string>
+    <string name="backup_success_title">Backup creato</string>
+    <string name="backup_success_message">Il tuo file di backup è stato creato con successo:\n%1$s</string>
+    <string name="restore_success_title">Ripristino completato</string>
+    <string name="restore_success_message">I tuoi dati e le impostazioni sono stati ripristinati con successo. Si consiglia di riavviare l\'app per applicare tutte le modifiche visive.</string>
+    <string name="backup_error_title">Operazione non riuscita</string>
+    <string name="backup_error_save">Impossibile salvare il backup</string>
+    <string name="backup_error_create">Impossibile creare il backup</string>
+    <string name="backup_error_restore">Ripristino non riuscito</string>
+    <string name="backup_error_read_file">Impossibile leggere il file di backup</string>
+    <string name="backup_error_unknown">Errore sconosciuto durante il ripristino</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Modalità tasca attiva</string>

@@ -5,21 +5,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -37,11 +34,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -53,6 +47,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BlurLinear
 import androidx.compose.material.icons.rounded.BlurOff
@@ -60,6 +55,7 @@ import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicNone
 import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.RoundedCorner
@@ -94,8 +90,10 @@ import com.ramcosta.composedestinations.generated.destinations.AppIconScreenDest
 import com.ramcosta.composedestinations.generated.destinations.AvatarsPreferenceScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.BlurEffectsElementsScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.CallerUIScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.DonateScreenDestination
+import com.ramcosta.composedestinations.generated.destinations.LiquidGlassElementsScreenDestination
 import dev.goodwy.rphone.R
-import dev.goodwy.rphone.controller.util.darken
+import dev.goodwy.rphone.icons.page_header
 import dev.goodwy.rphone.view.components.NavigationIcon
 import dev.goodwy.rphone.view.components.RillIconBox
 import dev.goodwy.rphone.view.components.RillSelectListItem
@@ -104,8 +102,6 @@ import dev.goodwy.rphone.view.components.shake
 import dev.goodwy.rphone.view.theme.color_call_end
 import dev.goodwy.rphone.view.theme.color_default_primary
 import dev.goodwy.rphone.view.theme.customColors
-import com.ramcosta.composedestinations.generated.destinations.DonateScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.LiquidGlassElementsScreenDestination
 import dev.goodwy.rphone.bottomBarHeight
 import dev.goodwy.rphone.controller.PurchaseHelper
 import dev.goodwy.rphone.view.components.RillSelectionDialog
@@ -119,6 +115,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.vectorResource
 import androidx.core.net.toUri
+import dev.goodwy.rphone.view.components.ColorSwatch
+import dev.goodwy.rphone.view.components.RillSettingsAnimatedVisibility
+import dev.goodwy.rphone.view.components.doHapticIfNeed
 
 data class ThemeOption(val key: String, val label: String)
 
@@ -157,7 +156,9 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
     var incomingCallUI      by remember(settingsState) { mutableStateOf(prefs.getInt(PreferenceManager.KEY_INCOMING_CALL_UI_MODE, 10)) }
     var scrollAnimation     by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_SCROLL_ANIMATION, false)) }
     var dialpadAnimation    by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_DIALPAD_ANIMATION, true)) }
+    var dialpadHideLetters  by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_DIALPAD_HIDE_LETTERS, false)) }
     var hideVoiceSearch     by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_HIDE_VOICE_SEARCH, false)) }
+    var includeDayOfWeek    by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_INCLUDE_DAY_OF_WEEK, true)) }
     var liquidGlass         by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_LIQUID_GLASS, false)) }
     var blurEffects         by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_BLUR_EFFECTS, false)) }
     var cardRoundness       by remember(settingsState) { mutableStateOf(prefs.getInt(PreferenceManager.KEY_CARD_ROUNDNESS, RillShapeDefaults.DefaultRoundness)) }
@@ -177,13 +178,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
     var selectedAppNameKey by remember {
         mutableStateOf(prefs.getString(PreferenceManager.KEY_APP_NAME_PRESET, "default") ?: "default")
     }
-
-    // Call UI section checkboxes dialog
-    var showCallUIDialog   by remember(settingsState) { mutableStateOf(false) }
-    var callUIShowToday    by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_CALL_UI_SHOW_TODAY, true)) }
-    var callUIShowMissed   by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_CALL_UI_SHOW_MISSED, true)) }
-    var callUIShowOutgoing by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_CALL_UI_SHOW_OUTGOING, true)) }
-    var callUIShowCallTime by remember(settingsState) { mutableStateOf(prefs.getBoolean(PreferenceManager.KEY_CALL_UI_SHOW_CALL_TIME, true)) }
 
     var hexInput by remember(settingsState) { mutableStateOf(String.format("%06X", 0xFFFFFF and customPrimaryColor)) }
     var hexError by remember(settingsState) { mutableStateOf(false) }
@@ -244,69 +238,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    // ── Call UI Dialog ────────────────────────────────────────────────────────
-    if (showCallUIDialog) {
-        AlertDialog(
-            onDismissRequest = { showCallUIDialog = false },
-            icon = { Icon(Icons.Default.Dashboard, null, tint = MaterialTheme.colorScheme.customColors.colorCyan) },
-            title = { Text("Call UI Elements") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Toggle which stat cards appear in the Calls home screen.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    listOf(
-                        Triple("Today", callUIShowToday) { v: Boolean ->
-                            callUIShowToday = v
-                            prefs.setBoolean(PreferenceManager.KEY_CALL_UI_SHOW_TODAY, v)
-                        },
-                        Triple("Missed", callUIShowMissed) { v: Boolean ->
-                            callUIShowMissed = v
-                            prefs.setBoolean(PreferenceManager.KEY_CALL_UI_SHOW_MISSED, v)
-                        },
-                        Triple("Outgoing", callUIShowOutgoing) { v: Boolean ->
-                            callUIShowOutgoing = v
-                            prefs.setBoolean(PreferenceManager.KEY_CALL_UI_SHOW_OUTGOING, v)
-                        },
-                        Triple("Call Time", callUIShowCallTime) { v: Boolean ->
-                            callUIShowCallTime = v
-                            prefs.setBoolean(PreferenceManager.KEY_CALL_UI_SHOW_CALL_TIME, v)
-                        }
-                    ).forEach { (label, checked, onChange) ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                Checkbox(
-                                    checked = checked,
-                                    onCheckedChange = onChange,
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = MaterialTheme.colorScheme.primary,
-                                        uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showCallUIDialog = false }) { Text("Done") }
-            }
-        )
-    }
-
     // Font state
     val savedFontPath = prefs.getString(PreferenceManager.KEY_CUSTOM_FONT_PATH, null)
     var hasFontSet   by remember { mutableStateOf(savedFontPath != null) }
@@ -363,7 +294,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
         containerColor = MaterialTheme.colorScheme.surface
     ) { padding ->
         Box(modifier = Modifier
-//            .padding(padding)
             .padding(
                 top = padding.calculateTopPadding(),
                 start = 0.dp,
@@ -527,11 +457,7 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                     },
                                     modifier = Modifier.alpha(if (isPro) 1f else 0.6f)
                                 )
-                                AnimatedVisibility(
-                                    visible = !dynamicColors,
-                                    enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                                    exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
-                                ) {
+                                RillSettingsAnimatedVisibility(visible = !dynamicColors) {
                                     Column(modifier = Modifier
                                         .background(
                                             color = cardColor,
@@ -541,37 +467,23 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                     ) {
                                         LazyRow(
                                             contentPadding = PaddingValues(horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             items(presetColors) { color ->
                                                 val currentColor = customPrimaryColor == color.toArgb()
-                                                val interactionSource = remember { MutableInteractionSource() }
-                                                val isPressed by interactionSource.collectIsPressedAsState()
 
-                                                val cornerRadius by animateDpAsState(
-                                                    targetValue = if (isPressed || currentColor) 12.dp else 50.dp,
-                                                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                                                    label = "ButtonShape"
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(40.dp)
-                                                        .clip(RoundedCornerShape(cornerRadius))
-                                                        .background(color)
-                                                        .border(
-                                                            width = if (currentColor) 3.dp else 2.dp,
-                                                            color = if (currentColor) MaterialTheme.colorScheme.onSurface else color.darken(),
-                                                            shape = RoundedCornerShape(cornerRadius)
-                                                        )
-                                                        .clickable(
-                                                            interactionSource = interactionSource
-                                                        ) {
-                                                            customPrimaryColor = color.toArgb()
-                                                            prefs.setInt("custom_primary_color", color.toArgb())
-                                                            hexInput = String.format("%06X", 0xFFFFFF and color.toArgb())
-                                                            hexError = false
-                                                            triggerRestartPrompt(scope, snackbarHostState, context)
-                                                        }
+                                                ColorSwatch(
+                                                    color = color,
+                                                    label = null,
+                                                    selected = currentColor,
+                                                    selectedColor = MaterialTheme.colorScheme.onSurface,
+                                                    onClick = {
+                                                        customPrimaryColor = color.toArgb()
+                                                        prefs.setInt("custom_primary_color", color.toArgb())
+                                                        hexInput = String.format("%06X", 0xFFFFFF and color.toArgb())
+                                                        hexError = false
+                                                        triggerRestartPrompt(scope, snackbarHostState, context)
+                                                    }
                                                 )
                                             }
                                         }
@@ -694,9 +606,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                                     }
                                             }) { Icon(Icons.Default.Refresh, "Revert font", tint = color_call_end) }
                                         }
-//                                        IconButton(onClick = { fontPickerLauncher.launch("font/ttf") }) {
-//                                            Icon(Icons.Default.FolderOpen, "Pick font", tint = MaterialTheme.colorScheme.primary)
-//                                        }
                                     }
                                 }
 
@@ -758,33 +667,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                         prefs.setInt(PreferenceManager.KEY_CARD_ROUNDNESS, cardRoundness)
                                     }
                                 )
-
-                                RillListItem(
-                                    headline = stringResource(R.string.app_name_change),
-                                    supporting = appNamePresets.firstOrNull { it.key == selectedAppNameKey }?.label ?: stringResource(R.string.app_launcher_name),
-                                    leadingIcon = Icons.AutoMirrored.Rounded.Label,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
-                                    onClick = { showAppNameDialog = true }
-                                )
-
-                                val icons = remember { buildIcons(context) }
-
-                                var selectedKey by remember {
-                                    mutableStateOf(prefs.getString(KEY_SELECTED_APP_ICON, "default") ?: "default")
-                                }
-                                val iconBitmaps = remember {
-                                    val entry = icons.firstOrNull { it.key == selectedKey }
-                                    if (entry != null) loadBitmapFromRes(context, entry.previewRes)?.asImageBitmap() else null
-                                }
-                                RillListItem(
-                                    headline = stringResource(R.string.app_icon),
-                                    supporting = stringResource(R.string.app_icon_subtitle),
-                                    leadingImageBitmap = iconBitmaps,
-                                    onClick = {
-                                        navigator.navigate(AppIconScreenDestination)
-                                    }
-                                )
                             }
                         }
                     }
@@ -821,11 +703,7 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                             )
                                         }
                                     )
-                                    AnimatedVisibility(
-                                        visible = liquidGlass,
-                                        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
-                                    ) {
+                                    RillSettingsAnimatedVisibility(visible = liquidGlass) {
                                         RillListItem(
                                             headline = stringResource(R.string.liquid_glass_elements),
                                             supporting = stringResource(R.string.liquid_glass_elements_subtitle),
@@ -837,11 +715,7 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                         )
                                     }
 
-                                    AnimatedVisibility(
-                                        visible = !liquidGlass,
-                                        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
-                                    ) {
+                                    RillSettingsAnimatedVisibility(visible = !liquidGlass) {
                                         RillSwitchListItem(
                                             headline = stringResource(R.string.material_blur_effects),
                                             supporting = stringResource(R.string.material_blur_effects_subtitle),
@@ -858,11 +732,7 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                             }
                                         )
                                     }
-                                    AnimatedVisibility(
-                                        visible = blurEffects && !liquidGlass,
-                                        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
-                                    ) {
+                                    RillSettingsAnimatedVisibility(visible = blurEffects && !liquidGlass) {
                                         RillListItem(
                                             headline = stringResource(R.string.blur_effect_elements),
                                             supporting = stringResource(R.string.blur_effect_elements_subtitle),
@@ -873,16 +743,12 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                             onClick = { navigator.navigate(BlurEffectsElementsScreenDestination) }
                                         )
                                     }
-                                    AnimatedVisibility(
-                                        visible = liquidGlass || blurEffects,
-                                        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
-                                    ) {
+                                    RillSettingsAnimatedVisibility(visible = liquidGlass || blurEffects) {
                                         RillSliderListItem(
                                             headline = stringResource(R.string.blur_intensity),
                                             supporting = "${(blurIntensity * 5)}%",
-                                            leadingIcon = Icons.Rounded.BlurLinear,
-                                            modifierLeadingIcon = Modifier.rotate(180f),
+                                            leadingIcon = if (blurIntensity == 0) Icons.Rounded.BlurOff else Icons.Rounded.BlurLinear,
+                                            modifierLeadingIcon = if (blurIntensity != 0) Modifier.rotate(180f) else Modifier,
                                             iconContainerColor =
                                                 if (liquidGlass) MaterialTheme.colorScheme.customColors.colorDarkPink
                                                 else MaterialTheme.colorScheme.customColors.colorDarkOrange,
@@ -913,18 +779,6 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                     onCheckedChange = {
                                         scrollAnimation = it
                                         prefs.setBoolean(PreferenceManager.KEY_SCROLL_ANIMATION, it)
-                                    }
-                                )
-                                RillSwitchListItem(
-                                    headline = stringResource(R.string.dialpad_animations),
-                                    supporting = stringResource(R.string.dialpad_animations_subtitle),
-                                    leadingIcon = Icons.Rounded._123,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
-                                    checked = dialpadAnimation,
-                                    onCheckedChange = {
-                                        dialpadAnimation = it
-                                        prefs.setBoolean(PreferenceManager.KEY_DIALPAD_ANIMATION, it)
                                     }
                                 )
                             }
@@ -973,12 +827,71 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                     }
                 }
 
+                // ── Dialpad ──────────────────────────────────────────
+                item {
+                    RillAnimatedSection(delayMs = 160L) {
+                        Column {
+                            SettingsSectionLabel(stringResource(R.string.keypad))
+                            RillExpressiveCard {
+                                RillSwitchListItem(
+                                    headline = stringResource(R.string.dialpad_animations),
+                                    supporting = stringResource(R.string.dialpad_animations_subtitle),
+                                    leadingIcon = Icons.Rounded._123,
+                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                                    checked = dialpadAnimation,
+                                    onCheckedChange = {
+                                        dialpadAnimation = it
+                                        prefs.setBoolean(PreferenceManager.KEY_DIALPAD_ANIMATION, it)
+                                    }
+                                )
+                                RillSwitchListItem(
+                                    headline = stringResource(R.string.hide_dialpad_letters),
+                                    leadingIcon = Icons.Rounded.Abc,
+                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                                    checked = dialpadHideLetters,
+                                    onCheckedChange = {
+                                        dialpadHideLetters = it
+                                        prefs.setBoolean(PreferenceManager.KEY_DIALPAD_HIDE_LETTERS, it)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // ── Avatars ──────────────────────────────────────────
                 item {
                     RillAnimatedSection(delayMs = 160L) {
                         Column {
                             SettingsSectionLabel(stringResource(R.string.other))
                             RillExpressiveCard {
+                                RillListItem(
+                                    headline = stringResource(R.string.app_name_change),
+                                    supporting = appNamePresets.firstOrNull { it.key == selectedAppNameKey }?.label ?: stringResource(R.string.app_launcher_name),
+                                    leadingIcon = Icons.AutoMirrored.Rounded.Label,
+                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                                    onClick = { showAppNameDialog = true }
+                                )
+
+                                val icons = remember { buildIcons(context) }
+                                var selectedKey by remember {
+                                    mutableStateOf(prefs.getString(KEY_SELECTED_APP_ICON, "default") ?: "default")
+                                }
+                                val iconBitmaps = remember {
+                                    val entry = icons.firstOrNull { it.key == selectedKey }
+                                    if (entry != null) loadBitmapFromRes(context, entry.previewRes)?.asImageBitmap() else null
+                                }
+                                RillListItem(
+                                    headline = stringResource(R.string.app_icon),
+                                    supporting = stringResource(R.string.app_icon_subtitle),
+                                    leadingImageBitmap = iconBitmaps,
+                                    onClick = {
+                                        navigator.navigate(AppIconScreenDestination)
+                                    }
+                                )
                                 RillListItem(
                                     headline = stringResource(R.string.avatars_settings),
                                     supporting = stringResource(R.string.avatars_settings_subtitle),
@@ -989,9 +902,21 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                                     onClick = { navigator.navigate(AvatarsPreferenceScreenDestination) }
                                 )
                                 RillSwitchListItem(
+                                    headline = stringResource(R.string.settings_include_day_of_week),
+                                    supporting = stringResource(R.string.settings_include_day_of_week_supporting),
+                                    leadingIcon = page_header,
+                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                                    checked = includeDayOfWeek,
+                                    onCheckedChange = {
+                                        includeDayOfWeek = it
+                                        prefs.setBoolean(PreferenceManager.KEY_INCLUDE_DAY_OF_WEEK, it)
+                                    }
+                                )
+                                RillSwitchListItem(
                                     headline = stringResource(R.string.hide_voice_search),
                                     supporting = stringResource(R.string.hide_voice_search_subtitle),
-                                    leadingIcon = Icons.Rounded.MicNone,
+                                    leadingIcon = if (hideVoiceSearch) Icons.Rounded.MicNone else Icons.Rounded.Mic,
                                     iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
                                     iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
                                     checked = hideVoiceSearch,
@@ -1045,6 +970,7 @@ fun InterfaceScreen(navigator: DestinationsNavigator) {
                         TextButton(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                             onClick = {
+                                doHapticIfNeed(context, prefs)
                                 showSnackbar = false
                                 navigator.navigate(DonateScreenDestination)
                             }

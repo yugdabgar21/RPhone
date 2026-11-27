@@ -256,13 +256,7 @@ fun BottomBar(navController: NavController) {
     )
 
     fun doHaptic() {
-        if (prefs.getBoolean(PreferenceManager.KEY_APP_HAPTICS, true)) {
-            performAppHaptic(
-                context,
-                prefs.getString(PreferenceManager.KEY_APP_HAPTICS_STRENGTH, "light") ?: "light",
-                prefs.getFloat(PreferenceManager.KEY_HAPTICS_CUSTOM_INTENSITY, 0.5f)
-            )
-        }
+        doHapticIfNeed(context, prefs)
     }
 
     fun navigate(route: String) {
@@ -516,11 +510,11 @@ fun BottomBar(navController: NavController) {
         if (!isOnTabScreen && navBarAlpha == 0f) return
 
         val globalBackdrop = LocalLiquidGlassBackdrop.current
-        val navBarShape = RoundedCornerShape(0.dp)
         val useLgBottomNav =
             liquidGlass && lgBottomNav && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && globalBackdrop != null
         val useBlurBottomNav =
             blurEffects && blurBottomNav && !useLgBottomNav && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && globalBackdrop != null
+        val navBarShape = if (useLgBottomNav) RoundedCornerShape(12.dp) else RoundedCornerShape(0.dp)
 
         Box(
             modifier = Modifier
@@ -528,57 +522,83 @@ fun BottomBar(navController: NavController) {
                 .height(0.dp)
                 .wrapContentHeight(align = Alignment.Bottom, unbounded = true)
                 .offset { IntOffset(0, pillOffsetY.toInt()) }
-                .then(
-                    if (useLgBottomNav) Modifier.drawBackdrop(
-                        backdrop = globalBackdrop,
-                        shape = { RoundedCornerShape(16.dp) },
-                        effects = {
-                            val d = density
-                            colorControls(saturation = 1.4f)
-                            blur(blurIntensity * d)
-                            lens(
-                                refractionHeight = 23f * d,
-                                refractionAmount = 64f * d
-                            )
-                        },
-                        highlight = { Highlight.Default })
-                    else if (useBlurBottomNav) Modifier.drawPlainBackdrop(
-                        backdrop = globalBackdrop,
-                        shape = { navBarShape },
-                        effects = { blur(blurIntensity * density) }
-                    )
-                    else Modifier.background(bottomBarColor)
-                ),
-//                .graphicsLayer { alpha = navBarAlpha },
-            contentAlignment = Alignment.Center
+                .graphicsLayer { alpha = navBarAlpha },
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Column {
-                if (!useLgBottomNav) HorizontalDivider(thickness = 0.4.dp, color = MaterialTheme.colorScheme.surface)
-                NavigationBar(
-                    containerColor = Color.Transparent,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets.navigationBars,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-//                        .wrapContentHeight()
-                        .height(bottomBarHeight)
-                        .graphicsLayer { alpha = navBarAlpha }
-                ) {
-                    Spacer(Modifier.width(12.dp))
-                    orderedTabs.forEach { tab ->
-                        AnimatedNavBarItem(
-                            selected       = tab.selected,
-                            selectedIcon   = tab.selectedIcon,
-                            unselectedIcon = tab.unselectedIcon,
-                            label          = tab.label,
-                            iconOnly       = iconOnly,
-                            labelStyle     = labelStyle,
-                            onClick        = tab.onClick
-                        )
+            val navBarContent: @Composable () -> Unit = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (!useLgBottomNav) HorizontalDivider(thickness = 0.4.dp, color = MaterialTheme.colorScheme.surface)
+                    NavigationBar(
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets.navigationBars,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .height(bottomBarHeight)
+                    ) {
+                        Spacer(Modifier.width(12.dp))
+                        orderedTabs.forEach { tab ->
+                            AnimatedNavBarItem(
+                                selected       = tab.selected,
+                                selectedIcon   = tab.selectedIcon,
+                                unselectedIcon = tab.unselectedIcon,
+                                label          = tab.label,
+                                iconOnly       = iconOnly,
+                                labelStyle     = labelStyle,
+                                onClick        = tab.onClick
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
                     }
-                    Spacer(Modifier.width(12.dp))
                 }
+            }
+
+            if (useLgBottomNav) {
+                Surface(
+                    shape           = navBarShape,
+                    color           = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
+                    shadowElevation = 0.dp,
+                    tonalElevation  = 0.dp,
+                    modifier        = Modifier
+                        .fillMaxWidth()
+                        .drawBackdrop(
+                            backdrop = globalBackdrop,
+                            shape = { navBarShape },
+                            effects = {
+                                val d = density
+                                colorControls(saturation = 1.4f)
+                                blur(blurIntensity * d)
+                                lens(
+                                    refractionHeight = 23f * d,
+                                    refractionAmount = 64f * d
+                                )
+                            },
+                            highlight = { Highlight.Default }
+                        )
+                ) { navBarContent() }
+            } else if (useBlurBottomNav) {
+                Surface(
+                    shape           = navBarShape,
+                    color           = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                    shadowElevation = 0.dp,
+                    tonalElevation  = 0.dp,
+                    modifier        = Modifier
+                        .fillMaxWidth()
+                        .drawPlainBackdrop(
+                            backdrop = globalBackdrop,
+                            shape    = { navBarShape },
+                            effects  = { blur(blurIntensity * density) }
+                        )
+                ) { navBarContent() }
+            } else {
+                Surface(
+                    shape           = navBarShape,
+                    color           = bottomBarColor,
+                    shadowElevation = 0.dp,
+                    tonalElevation  = 0.dp,
+                    modifier        = Modifier.fillMaxWidth()
+                ) { navBarContent() }
             }
         }
     }

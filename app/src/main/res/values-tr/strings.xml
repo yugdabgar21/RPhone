@@ -46,6 +46,11 @@
     <string name="add">Ekle</string>
     <string name="use_number">Numarayı kullan: %s</string>
     <string name="scroll_to_top">Yukarı kaydır</string>
+    <string name="details">Ayrıntılar</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="save_failed">Kaydedilemedi</string>
+    <string name="warning">Uyarı</string>
+    <string name="edit_number_before_call">Aramadan önce numarayı düzenle</string>
 
     <!-- Search -->
     <string name="search">Ara</string>
@@ -144,7 +149,7 @@
     <!-- Contributors -->
     <string name="contributors">Katkıda Bulunanlar</string>
     <string name="development_team">Geliştirme Ekibi</string>
-    <string name="apps_that_inspired_us">Bize İlham Veren Uygulamalar</string>
+    <string name="origin_and_credits">Köken ve Teşekkürler</string>
 
     <!-- Settings -->
     <string name="settings">Ayarlar</string>
@@ -202,6 +207,7 @@
     <string name="incoming_call_ui_vertical_swipe">Dikey Kaydırma</string>
     <string name="dialpad_animations">Tuş takımı animasyonları</string>
     <string name="dialpad_animations_subtitle">Rakam yazarken animasyonları göster</string>
+    <string name="hide_dialpad_letters">Tuş takımındaki harfleri gizle</string>
     <string name="hide_voice_search">Sesli aramayı gizle</string>
     <string name="hide_voice_search_subtitle">Sesli arama düğmesini gizler</string>
 
@@ -258,6 +264,9 @@
     <string name="auto_speaker_subtitle">Telefon kulaktan uzakta olduğunda otomatik olarak hoparlöre geçin ve yakın olduğunda ahizeye geri dönün</string>
     <string name="fullscreen_calls">Tam ekran aramalar</string>
     <string name="fullscreen_calls_subtitle">Gelen aramalar her zaman tam ekran modunda gösterilir</string>
+    <string name="fullscreen_calls_off_subtitle">Gelen aramalar mümkün olduğunda bildirim olarak gösterilir</string>
+    <string name="open_call_screen_from_notification">Yanıtladıktan sonra arama ekranını aç</string>
+    <string name="open_call_screen_from_notification_subtitle">Bir bildirimden yanıtladığınızda arama ekranını göster. Mevcut uygulamada kalmak için kapatın</string>
 
     <!-- Speed dial -->
     <string name="settings_speed_dial_title">Hızlı arama</string>
@@ -267,6 +276,17 @@
     <string name="settings_speed_dial_not_assigned">Atanmadı</string>
     <string name="settings_speed_dial_no_number">Numara yok</string>
     <string name="settings_speed_dial_open">Hızlı arama ayarları açılsın mı?</string>
+
+    <!-- Call Log -->
+    <string name="settings_call_log_limit">Son arama sınırı</string>
+    <string name="settings_call_log_limit_supporting">Yükleme hızını ve performansı artırmak için yüklenen son arama kaydı sayısını sınırlayın</string>
+    <string name="settings_call_log_limit_100">100 arama</string>
+    <string name="settings_call_log_limit_250">250 arama</string>
+    <string name="settings_call_log_limit_500">500 arama</string>
+    <string name="settings_call_log_limit_1000">1.000 arama</string>
+    <string name="settings_call_log_limit_unlimited">Sınırsız</string>
+    <string name="settings_include_day_of_week">Tarih başlıklarında haftanın gününü göster</string>
+    <string name="settings_include_day_of_week_supporting">Son aramalarınızdaki tarih başlıklarına haftanın gününü ekler</string>
 
     <string name="quick_response">Hızlı yanıt</string>
     <string name="quick_responses">Hızlı yanıtlar</string>
@@ -534,8 +554,35 @@
     <string name="settings_call_default_background">Varsayılan arama arka planı</string>
     <string name="settings_call_default_background_set">Her aramada özel bir resim gösterilir</string>
     <string name="settings_call_default_background_none">Ayarlanmadı — aramalar uygulama temasını kullanır</string>
-    <string name="settings_interface_hide_avatar_with_bg">Arka plan mevcut olduğunda profil resmini gizle</string>
-    <string name="settings_interface_hide_avatar_with_bg_supporting">Bir arama arka planı etkinken arama ekranındaki arayan avatarını gizle</string>
+    <string name="settings_interface_hide_avatar_with_bg">Varsayılan arka planla profil resmini gizle</string>
+    <string name="settings_interface_hide_avatar_with_bg_supporting">Özel arama arka planları arayan avatarını her zaman gizler. Bu ayar yalnızca varsayılan arka plan için geçerlidir</string>
+    <string name="calling_card_customize_title">Özelleştir</string>
+    <string name="calling_card_next">İleri</string>
+    <string name="calling_card_no_photo">Fotoğraf seçilmedi</string>
+    <string name="calling_card_photo_preview">Arama ekranı için seçilen fotoğraf</string>
+    <string name="calling_card_action_camera">Kamera</string>
+    <string name="calling_card_action_gallery">Galeri</string>
+    <string name="calling_card_action_google_photos">Google Fotoğraflar</string>
+    <string name="calling_card_action_remove">Kaldır</string>
+    <string name="calling_card_camera_unavailable">Bu cihazda kamera uygulaması mevcut değil.</string>
+    <string name="calling_card_camera_failed">Bu fotoğraf kaydedilemedi. Tekrar deneyin.</string>
+    <string name="calling_card_image_unreadable">Bu görsel açılamadı. Başka bir tane seçin.</string>
+    <string name="calling_card_google_photos_not_installed">Google Fotoğraflar yüklü değil.</string>
+    <string name="calling_card_google_photos_use_gallery">Galeriyi kullan</string>
+    <string name="calling_card_color_default">Tema</string>
+    <string name="calling_card_style_customized">Özel yazı tipi ve metin rengi</string>
+    <string name="calling_card_font_system">Varsayılan</string>
+    <string name="calling_card_overrides_title">Arama arka planları ve stilleri</string>
+    <string name="calling_card_overrides_subtitle">Kişiler ve numaralar için arka planları ve stilleri yönetin</string>
+    <string name="calling_card_overrides_numbers">Numaralar</string>
+    <string name="calling_card_overrides_empty">Henüz özel arka plan veya stil yok</string>
+    <string name="calling_card_override_badge_background">Arka plan</string>
+    <string name="calling_card_override_badge_style">Stil</string>
+    <string name="calling_card_override_deleted">Özelleştirme kaldırıldı</string>
+    <string name="calling_card_override_saved">Özelleştirme kaydedildi</string>
+    <string name="calling_card_override_save_failed">Arka plan kaydedilemedi</string>
+    <string name="calling_card_override_unknown_contact">Kişi #%1$s</string>
+    <string name="calling_card_sync_warning_message">Arama ekranı görünümü yalnızca bu uygulamada saklanır. Google Kişiler veya diğer adres defterleriyle eşitlenmez, çünkü bunlarda bunun için bir alan yoktur. Buradaki değişiklikler yalnızca bu uygulamadaki aramaları etkiler. Bu ayarları ve arka plan görsellerini başka bir cihaza taşımak için Yedekleme ve Geri Yükleme\'yi kullanın.</string>
 
     <!-- Shortcuts -->
     <string name="add_to_home_screen">Ana ekrana ekle</string>
@@ -618,6 +665,9 @@
     <string name="contacts_permission">Kişi İzni Gerekli</string>
     <string name="contacts_permission_description">Kişilerinizi görüntülemek için kişi iznine izin verin.</string>
     <string name="search_contacts_permission_description">Kişilerinizde arama yapmak ve gelen aramaları tanımlamak için kişi iznine izin verin.</string>
+    <string name="save_local_blocked_by_system">Yerel kişi kaydedilemiyor: yeni kişiler için sistem varsayılan hesabı bir bulut hesabı olarak ayarlanmış. Bunu sistem ayarlarından değiştirin veya başka bir hesap seçin.</string>
+    <string name="fsi_banner_title">Tam ekran aramalar sınırlı</string>
+    <string name="fsi_banner_message">Gelen aramalar kilit ekranında düzgün görüntülenmeyebilir. Ekran kilitliyken aramaların doğru şekilde görünmesi için tam ekran bildirimlerine izin verin.</string>
 
     <!-- Default Dialer -->
     <string name="default_phone_number_cleared">Varsayılan telefon numarası temizlendi</string>
@@ -701,17 +751,94 @@
 
     <!-- Backup & Restore -->
     <string name="backup_and_restore">Yedekleme ve Geri Yükleme</string>
-    <string name="restoring_backup">Yedek geri yükleniyor…</string>
-    <string name="backup_created">Yedek oluşturuldu</string>
-    <string name="backup_created_description">Yedek şuraya kaydedildi: %s</string>
-    <string name="restore_complete">Geri yükleme tamamlandı</string>
-    <string name="restore_complete_description">Verileriniz başarıyla geri yüklendi. Lütfen uygulamayı yeniden başlatın.</string>
-    <string name="operation_failed">İşlem başarısız</string>
+    <string name="backup_and_restore_supporting">Uygulama ayarlarını, arama arka planlarını, kişileri ve arama kayıtlarını bir dosyaya kaydedin</string>
+
+    <!-- Backup screen: tabs -->
     <string name="create_backup">Yedek oluştur</string>
-    <string name="create_backup_subtitle">Uygulama yapılandırmasını ve arama notlarını kaydet</string>
-    <string name="failed_to_create_backup">Yedek oluşturulamadı</string>
     <string name="restore_backup">Yedeği geri yükle</string>
-    <string name="restore_backup_subtitle">Uygulama yapılandırmasını ve arama notlarını geri yükle</string>
+
+    <!-- Backup screen: create tab -->
+    <string name="select_data_to_backup">Yedek dosyanıza dahil edilecek verileri seçin</string>
+    <string name="backup_settings_supporting">Özel yazı tipleri dahil uygulama tercihleri (arama ekranı görünümü ayrı olarak yedeklenir)</string>
+    <string name="backup_contacts_supporting">Cihaz ve yerel kişi listesi</string>
+    <string name="backup_private_contacts_supporting">Yalnızca bu uygulamada saklanan özel kişiler (sistem adres defterinde değil)</string>
+    <string name="backup_call_backgrounds_title">Arama ekranı görünümü</string>
+    <string name="backup_call_backgrounds_supporting">Kişi arka planları ve stilleri (yazı tipi, renk, bulanıklık), varsayılan arama ekranı görünümü ve tüm arka plan görsel dosyaları</string>
+    <string name="backup_call_logs_supporting">Cihaz arama geçmişi ve kayıtları</string>
+    <string name="backup_call_notes_supporting">Kişi notları ve genel bağımsız notlar</string>
+    <string name="backup_share_button">Yedeği paylaş</string>
+    <string name="backup_save_button">Yedeği kaydet</string>
+    <string name="backup_auto_backup_title">Otomatik yedekleme</string>
+    <string name="backup_auto_backup_enabled">Etkin · Otomatik yedeklemeler planlandı</string>
+    <string name="backup_auto_backup_disabled">Devre dışı · Otomatik yedeklemeleri yapılandır</string>
+
+    <!-- Auto backup screen: main -->
+    <string name="auto_backup_settings_title">Otomatik yedekleme ayarları</string>
+    <string name="auto_backup_enabled_supporting">Otomatik yedekleme açık</string>
+    <string name="auto_backup_disabled_supporting">Verilerinizin otomatik yedeklerini oluşturmak için etkinleştirin</string>
+
+    <!-- Auto backup screen: folder -->
+    <string name="auto_backup_folder_title">Yedekleme klasörü</string>
+    <string name="auto_backup_folder_none">Klasör seçilmedi</string>
+    <string name="auto_backup_folder_none_hint">Klasör seçilmedi • Yedekleme klasörü seçmek için dokunun</string>
+
+    <!-- Auto backup screen: what to backup -->
+    <string name="auto_backup_what_title">Nelerin yedekleneceği</string>
+    <string name="auto_backup_what_summary_none">Hiçbiri seçilmedi</string>
+
+    <!-- Auto backup screen: interval -->
+    <string name="auto_backup_every_title">Yedekleme sıklığı:</string>
+    <string name="auto_backup_interval_value_label">Değer</string>
+    <plurals name="auto_backup_unit_minutes">
+        <item quantity="one">Dakika</item>
+        <item quantity="other">Dakika</item>
+    </plurals>
+    <plurals name="auto_backup_unit_hours">
+        <item quantity="one">Saat</item>
+        <item quantity="other">Saat</item>
+    </plurals>
+    <plurals name="auto_backup_unit_days">
+        <item quantity="one">Gün</item>
+        <item quantity="other">Gün</item>
+    </plurals>
+
+    <!-- Auto backup screen: auto delete section -->
+    <string name="auto_backup_delete_section">Yedekleri otomatik sil</string>
+    <string name="auto_backup_delete_by_time_title">Yedekleri yaşa göre otomatik sil</string>
+    <string name="auto_backup_delete_by_time_supporting">Şundan eski yedekleri sil:</string>
+    <string name="auto_backup_delete_amount_label">Miktar</string>
+    <string name="auto_backup_delete_by_count_title">Yedekleri sayıya göre otomatik sil</string>
+    <string name="auto_backup_delete_by_count_supporting">Saklanacak maksimum yedek sayısı:</string>
+    <string name="auto_backup_delete_count_label">Sayı</string>
+
+    <!-- Backup screen: restore tab -->
+    <string name="restore_select_file_hint">Depolama alanınızdan bir .rphone yedek dosyası seçin</string>
+    <string name="restore_no_file_selected">Yedek dosyası seçilmedi</string>
+    <string name="restore_tap_to_choose">Geri yüklenecek bir yedek dosyası seçmek için dokunun</string>
+    <string name="restore_tap_to_choose_another">Geri yüklenecek başka bir yedek dosyası seçmek için dokunun</string>
+    <string name="restore_file_size">%1$d KB</string>
+    <string name="restore_select_items_hint">Bu dosyadan geri yüklenecek öğeleri seçin</string>
+    <string name="restore_not_in_backup">Bu yedekte mevcut değil</string>
+    <string name="restore_selected_button">Seçilenleri geri yükle</string>
+    <string name="restore_backup_version">Yedek sürümü: %1$d</string>
+    <string name="restore_backup_created_at">Oluşturulma: %1$s</string>
+    <string name="restore_backup_newer_version_warning">Bu yedek daha yeni bir uygulama sürümü tarafından oluşturulmuş (yedek v%1$d, uygulama v%2$d). Bazı veriler doğru şekilde geri yüklenmeyebilir.</string>
+
+    <!-- Backup screen: dialogs -->
+    <string name="backup_creating_title">Yedek oluşturuluyor…</string>
+    <string name="backup_creating_message">Yedek arşiviniz oluşturulurken lütfen bekleyin.</string>
+    <string name="backup_restoring_title">Yedek geri yükleniyor…</string>
+    <string name="backup_restoring_message">Seçilen verileriniz geri yüklenirken lütfen bekleyin.</string>
+    <string name="backup_success_title">Yedek oluşturuldu</string>
+    <string name="backup_success_message">Yedek dosyanız başarıyla oluşturuldu:\n%1$s</string>
+    <string name="restore_success_title">Geri yükleme tamamlandı</string>
+    <string name="restore_success_message">Verileriniz ve ayarlarınız başarıyla geri yüklendi. Tüm görsel değişiklikleri uygulamak için uygulamayı yeniden başlatmanız önerilir.</string>
+    <string name="backup_error_title">İşlem başarısız</string>
+    <string name="backup_error_save">Yedek kaydedilemedi</string>
+    <string name="backup_error_create">Yedek oluşturulamadı</string>
+    <string name="backup_error_restore">Geri yükleme başarısız</string>
+    <string name="backup_error_read_file">Yedek dosyası okunamadı</string>
+    <string name="backup_error_unknown">Geri yükleme sırasında bilinmeyen hata</string>
 
     <!-- Pocket Mode -->
     <string name="pocket_mode_active">Cep modu etkin</string>
