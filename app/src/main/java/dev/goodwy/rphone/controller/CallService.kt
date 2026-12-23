@@ -353,7 +353,7 @@ class CallService : InCallService() {
             val decision = withContext(Dispatchers.IO) {
                 BusyModeExceptionsHelper.evaluateIncomingCall(
                     incomingNumber = number,
-                    isBusyModeEnabled = preferenceManager.isBusyModeActive(),
+                    isBusyModeEnabled = preferenceManager.getBoolean(PreferenceManager.KEY_BUSY_MODE_ENABLED, false),
                     exceptionContactIds = preferenceManager.getBusyModeExceptionContactIds(),
                     exceptionNumbers = preferenceManager.getBusyModeExceptionNumbers(),
                     isNumberBlocked = { num -> isNumberBlocked(num) },
